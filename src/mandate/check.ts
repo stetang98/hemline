@@ -5,8 +5,8 @@ import { assertState, samePool } from '../joint/model.ts'
 import type { RecordJoint } from '../joint/types.ts'
 import deployment from './deployment.ts'
 import { consent, sameTerms } from './terms.ts'
-import history from '../../evidence/history/mandate.json' with { type: 'json' }
-export async function checkCreator(r: RecordJoint, live: boolean) {
+import referenceHistory from '../../evidence/history/mandate.json' with { type: 'json' }
+export async function checkCreator(r: RecordJoint, live: boolean, history = referenceHistory) {
   const { mandate } = consent(r)
   const { contract } = deployment
   const local = await checkMandateArchive(contract, r, history)

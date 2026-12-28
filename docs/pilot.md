@@ -47,6 +47,10 @@ The [Happy Returns guide](https://developer.happyreturns.com/guides/headless-ret
 
 In the [demo](https://stetang98.github.io/hemline/mandate.html), choose **Replay a mixed inspection**. Compare Mixed with Both failed. Both show the same overall event, yet the proposed store share changes from 1.00 to zero. Six fees replays five passes. The desk can also load that example in a fresh order before signing. [The mapper](../src/joint/inspection.ts) uses synthetic IDs, shuffled items and a subset of fields. It checks complete mapping and final status. No provider webhook is connected or authenticated. People must still confirm eligibility. The contract records votes, never photos or underlying goods.
 
+### A separate four-session run
+
+On December 28 we used [four isolated browser sessions](../e2e/mandate.spec.ts) to run [order 11064949400587697222](../evidence/inspection-order.json). All roles were operated by the builder. The desk selected the mixed simulated inspection before signing. The [desk transaction](https://stellar.expert/explorer/testnet/tx/de9eeb37be29934d18bd32e492b47a3838f4628dea93de356470e517449a622a) returned 7 of 9 test USDC and [a separate caller](https://stellar.expert/explorer/testnet/tx/77093ab0005b2788357dd6c2252d203361cb17878fe4eafd701f1691e359ffc3) sent the last 2 to the creator. Run `npm run verify:mandate -- --inspection` to check the five calls, three transfers, public state and code while Testnet records remain. Append `--offline` for [local records](../evidence/history/inspection.json) only. A matching vote does not establish how an operator reached it or that any goods changed hands.
+
 ## Payment terms in the open
 
 On 28 December 2026 we counted all 148 distinct listing URLs across eight English [Admitad fashion catalog](https://www.admitad.com/store/online-stores/clothing-footwear-accessories/) pages. Of 126 numeric payment terms, the median was 73.5 days, 82 exceeded 60 days and 40 exceeded 90. The remaining 22 were blank marks. Regional variants and marketplaces count as separate offers. No volume weighting, no inference about merchants who would buy, and no claim that 73.5 days is recoverable.
