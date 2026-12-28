@@ -1,0 +1,74 @@
+{
+  "source": {
+    "citation": "Chen, D. (2015). Online Retail. UCI Machine Learning Repository.",
+    "url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+    "doi": "https://doi.org/10.24432/C5BW33",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "workbookSha256": "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d"
+  },
+  "policy": {
+    "holdoutStart": "2011-09-01",
+    "cartDays": 30,
+    "minTrainingInvoices": 30,
+    "unit": "One distinct SKU per sales invoice.",
+    "rule": "Zero matches on qualifying training invoices. Exclude ambiguous baskets in both periods.",
+    "comparison": "Only mixed terms. Count unmatched short lines and matches at or after the short deadline but before the cart deadline.",
+    "limits": "Illustrative timing only. Inferred cancellations at one retailer, no observed payouts or physical return labels.",
+    "details": "docs/holdout.md"
+  },
+  "train": {
+    "saleCutoffInclusive": "2011-08-01T23:59",
+    "saleInvoices": 11342,
+    "multiSkuInvoices": 10483,
+    "rightCensored": 1134,
+    "eligibleBaskets": 9349,
+    "eligibleLines": 194835,
+    "ambiguousBaskets": 131,
+    "ambiguousLines": 4572,
+    "observedSkus": 3327,
+    "frequentSkus": 1501,
+    "qualifyingSkus": 1040
+  },
+  "test": {
+    "saleCutoffInclusive": "2011-11-09T12:50",
+    "saleInvoices": 7060,
+    "multiSkuInvoices": 6604,
+    "rightCensored": 2538,
+    "eligibleBaskets": 4066,
+    "eligibleLines": 102251,
+    "ambiguousBaskets": 63,
+    "ambiguousLines": 3571,
+    "allLongBaskets": 223,
+    "allShortBaskets": 60,
+    "mixedBaskets": 3720,
+    "mixedLines": 97461,
+    "mixedMatches": 471,
+    "shortLines": 40546,
+    "shortMatches": 162,
+    "atCartCutoff": 0
+  },
+  "scenarios": [
+    {
+      "itemDays": 7,
+      "daysEarlier": 23,
+      "earlierLines": 40384,
+      "newlyMissed": 59,
+      "stillInTime": 103
+    },
+    {
+      "itemDays": 14,
+      "daysEarlier": 16,
+      "earlierLines": 40384,
+      "newlyMissed": 47,
+      "stillInTime": 115
+    },
+    {
+      "itemDays": 21,
+      "daysEarlier": 9,
+      "earlierLines": 40384,
+      "newlyMissed": 14,
+      "stillInTime": 148
+    }
+  ]
+}
