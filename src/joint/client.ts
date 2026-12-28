@@ -19,7 +19,7 @@ import { readSimulation } from '../chain/read-simulation.ts'
 import { unit } from '../money.ts'
 import type { Signer } from '../offers/accounts.ts'
 import { issuer } from '../offers/model.ts'
-import type { Pool, Step } from './types.ts'
+import type { Mandate, Pool, Step } from './types.ts'
 
 const timeout = 12_000
 const rpc = new Server('https://soroban-testnet.stellar.org', { timeout })
@@ -56,24 +56,37 @@ function checkLines(fees: string[], windows: number[]) {
   return total
 }
 
-function invalid(): never {
-  throw new Error('Unexpected joint pool data from Testnet.')
+function encodeTerms(
+  kind: 'nominate' | 'reserve',
+  { creator, store, desk, fees, windows }: Omit<Mandate, 'expires'>,
+) {
+  checkParties(store, desk, creator)
+  const total = checkLines(fees, windows)
+  const parties = kind === 'nominate' ? [creator, store, desk] : [store, desk, creator]
+  const args = [
+    ...parties.map(address),
+    xdr.ScVal.scvVec(fees.map(amount)),
+    xdr.ScVal.scvVec(windows.map(xdr.ScVal.scvU32)),
+  ]
+  return { args, total }
 }
 
-function decodePool(value: xdr.ScVal): Pool {
+function invalid(): never {
+  throw new Error('Unexpected joint contract data from Testnet.')
+}
+
+function seconds(v: xdr.ScVal) {
+  if (v.type !== 'scvU64' || !Number.isSafeInteger(Number(v.u64))) invalid()
+  return Number(v.u64)
+}
+
+function vector(v: xdr.ScVal) {
+  if (v.type !== 'scvVec' || !v.vec?.length || v.vec.length > 16) invalid()
+  return v.vec
+}
+
+function decodeTerms(value: xdr.ScVal, names: string[]) {
   // Soroban struct fields are sorted by symbol. Check the widths before converting to JS.
-  const names = [
-    'creator',
-    'cutoffs',
-    'desk',
-    'desk_ok',
-    'fees',
-    'opened',
-    'paid',
-    'store',
-    'store_ok',
-    'voided',
-  ]
   if (value.type !== 'scvMap' || value.map?.length !== names.length) invalid()
   const fields = Object.fromEntries(
     value.map.map(({ key, val }, i) => {
@@ -85,24 +98,51 @@ function decodePool(value: xdr.ScVal): Pool {
     if (v.type !== 'scvAddress') invalid()
     return Address.fromScVal(v).toString()
   }
-  function seconds(v: xdr.ScVal) {
-    if (v.type !== 'scvU64' || !Number.isSafeInteger(Number(v.u64))) invalid()
-    return Number(v.u64)
-  }
-  function vector(v: xdr.ScVal) {
-    if (v.type !== 'scvVec' || !v.vec?.length || v.vec.length > 16) invalid()
-    return v.vec
-  }
   const creator = account(fields.creator)
   const desk = account(fields.desk)
   const store = account(fields.store)
   checkParties(store, desk, creator)
-  const opened = seconds(fields.opened)
-  const cutoffs = vector(fields.cutoffs).map(seconds)
   const fees = vector(fields.fees).map((v) => {
     if (v.type !== 'scvI128') invalid()
     return scValToBigInt(v).toString()
   })
+  return { fields, store, desk, creator, fees }
+}
+
+function decodeMandate(value: xdr.ScVal): Mandate {
+  const { fields, store, desk, creator, fees } = decodeTerms(value, [
+    'creator',
+    'desk',
+    'expires',
+    'fees',
+    'store',
+    'windows',
+  ])
+  const windows = vector(fields.windows).map((v) => {
+    if (v.type !== 'scvU32') invalid()
+    return v.u32
+  })
+  checkLines(fees, windows)
+  const expires = seconds(fields.expires)
+  if (expires < 3600) invalid()
+  return { creator, store, desk, fees, windows, expires }
+}
+
+function decodePool(value: xdr.ScVal): Pool {
+  const { fields, store, desk, creator, fees } = decodeTerms(value, [
+    'creator',
+    'cutoffs',
+    'desk',
+    'desk_ok',
+    'fees',
+    'opened',
+    'paid',
+    'store',
+    'store_ok',
+    'voided',
+  ])
+  const opened = seconds(fields.opened)
+  const cutoffs = vector(fields.cutoffs).map(seconds)
   checkLines(
     fees,
     cutoffs.map((at) => at - opened),
@@ -134,7 +174,7 @@ async function request<T>(promise: Promise<T>, ms = timeout): Promise<T | undefi
   }
 }
 
-// Reads, approvals and releases carry no store transfer authorization to identify the asset.
+// Only funding carries a store transfer authorization to identify the asset.
 async function checkToken(contract: Contract) {
   const key = contract.getFootprint()
   const state = await request(rpc.getLedgerEntries(key))
@@ -161,7 +201,7 @@ async function checkToken(contract: Contract) {
   const { storage } = data.val.instance
   const token = new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('token'), val: address(usdc) })
   if (storage?.length !== 1 || !token.equals(storage[0])) throw new Error('Expected a Testnet USDC contract.')
-  return entry.liveUntilLedgerSeq
+  return { ledger: state.latestLedger, liveUntil: entry.liveUntilLedgerSeq }
 }
 
 function targetContract(contract: string) {
@@ -169,16 +209,29 @@ function targetContract(contract: string) {
   return new Contract(contract)
 }
 
-async function simulate(target: Contract, method: Step['kind'] | 'get', args: xdr.ScVal[], source?: string) {
-  const account = source ? await request(rpc.getAccount(source)) : new Account(reader, '0')
-  if (!account) throw new Error('Could not load the funded Testnet account.')
-  if (source && account.accountId() !== source) throw new Error('Unexpected Testnet source account.')
-  const tx = new TransactionBuilder(account, { fee: '10000', networkPassphrase: Networks.TESTNET })
+type Method = Step['kind'] | 'get' | 'get_mandate'
+
+function unsigned(account: Account, target: Contract, method: Method, args: xdr.ScVal[]) {
+  return new TransactionBuilder(account, { fee: '10000', networkPassphrase: Networks.TESTNET })
     .addOperation(target.call(method, ...args))
     .setTimeout(120)
     .build()
-  const [sim, liveUntil] = await Promise.all([
-    method === 'get' ? readSimulation(rpc, tx) : request(rpc.simulateTransaction(tx)),
+}
+
+function checkLedger(ledger: number, liveUntil: number, minimum = 1) {
+  if (!Number.isSafeInteger(ledger) || ledger < minimum || ledger > 0xffff_ffff || ledger > liveUntil)
+    throw new Error('Unexpected Testnet simulation ledger.')
+}
+
+async function simulate(target: Contract, method: Method, args: xdr.ScVal[], source?: string) {
+  const account = source ? await request(rpc.getAccount(source)) : new Account(reader, '0')
+  if (!account) throw new Error('Could not load the funded Testnet account.')
+  if (source && account.accountId() !== source) throw new Error('Unexpected Testnet source account.')
+  const tx = unsigned(account, target, method, args)
+  const [sim, { liveUntil }] = await Promise.all([
+    method === 'get' || method === 'get_mandate'
+      ? readSimulation(rpc, tx)
+      : request(rpc.simulateTransaction(tx)),
     checkToken(target),
   ])
   if (!sim) throw new Error(`Testnet RPC could not simulate ${method}.`)
@@ -188,15 +241,51 @@ async function simulate(target: Contract, method: Step['kind'] | 'get', args: xd
       '12': 'A selected line is closed.',
       '13': 'Approve strictly before every selected cutoff.',
       '14': 'Release at or after every selected cutoff.',
+      '16': 'No creator mandate exists for this ID.',
+      '17': 'The reservation must match the creator mandate exactly.',
+      '18': 'Reserve strictly before the mandate expires.',
     }
     const reason = error ? ` · ${error[0]}. ${hints[error[1]] ?? ''}`.trimEnd() : '.'
     throw new Error(`Testnet ${method} simulation failed${reason}`)
   }
   if ('restorePreamble' in sim) throw new Error('The Testnet contract requires a ledger restore.')
-  if (!Number.isSafeInteger(sim.latestLedger) || sim.latestLedger <= 0 || sim.latestLedger > liveUntil)
-    throw new Error('Unexpected Testnet simulation ledger.')
+  checkLedger(sim.latestLedger, liveUntil)
   if (!sim.result || !Array.isArray(sim.result.auth)) throw new Error('Missing Testnet simulation result.')
   return { tx, sim, result: sim.result }
+}
+
+export async function readMandate(contract: string, id: string): Promise<Mandate> {
+  const { result } = await simulate(targetContract(contract), 'get_mandate', [orderId(id)])
+  if (result.auth.length) throw new Error('Unexpected authorization for a public mandate read.')
+  return decodeMandate(result.retval)
+}
+
+// Use the mandate returned by readMandate and change only the desk. No source
+// sequence lookup, authorization, signing or submission is needed for this simulation.
+export async function probeDesk(
+  contract: string,
+  id: string,
+  m: Mandate,
+  otherDesk: string,
+): Promise<{ ledger: number; code: 17 }> {
+  const target = targetContract(contract)
+  checkParties(m.store, m.desk, m.creator)
+  if (otherDesk === m.desk) throw new Error('Expected a different returns desk.')
+  const { args } = encodeTerms('reserve', { ...m, desk: otherDesk })
+  const tx = unsigned(new Account(m.store, '0'), target, 'reserve', [orderId(id), ...args])
+  const { ledger, liveUntil } = await checkToken(target)
+  const sim = await request(rpc.simulateTransaction(tx))
+  if (!sim) throw new Error('Testnet RPC could not simulate reserve.')
+  checkLedger(sim.latestLedger, liveUntil, ledger)
+  if (
+    !Api.isSimulationError(sim) ||
+    Api.isSimulationSuccess(sim) ||
+    'result' in sim ||
+    'restorePreamble' in sim ||
+    (sim.error !== 'HostError: Error(Contract, #17)' && sim.error !== 'Error(Contract, #17)')
+  )
+    throw new Error('Testnet did not confirm a mandate mismatch (#17) for the replacement desk.')
+  return { ledger: sim.latestLedger, code: 17 }
 }
 
 export async function readPool(contract: string, id: string): Promise<Pool> {
@@ -264,6 +353,7 @@ async function submit(signed: Transaction, hash: string) {
 }
 
 type Action =
+  | { kind: 'nominate'; store: string; desk: string; fees: string[]; windows: number[] }
   | { kind: 'reserve'; desk: string; creator: string; fees: string[]; windows: number[] }
   | { kind: 'approve' | 'release'; mask: number }
 
@@ -274,19 +364,13 @@ async function invoke(signer: Signer, contract: string, id: string, action: Acti
   const { kind } = action
   const args: xdr.ScVal[] = [orderId(id)]
   const children: xdr.SorobanAuthorizedInvocation[] = []
-  const mask = kind === 'reserve' ? 0 : action.mask
-  if (kind === 'reserve') {
-    const { desk, creator, fees, windows } = action
-    checkParties(source, desk, creator)
-    const total = checkLines(fees, windows)
-    args.push(
-      address(source),
-      address(desk),
-      address(creator),
-      xdr.ScVal.scvVec(fees.map(amount)),
-      xdr.ScVal.scvVec(windows.map(xdr.ScVal.scvU32)),
-    )
-    children.push(invocation(usdc, 'transfer', [address(source), address(contract), amount(total)]))
+  const mask = 'mask' in action ? action.mask : 0
+  if (kind === 'nominate' || kind === 'reserve') {
+    const terms = kind === 'nominate' ? { ...action, creator: source } : { ...action, store: source }
+    const encoded = encodeTerms(kind, terms)
+    args.push(...encoded.args)
+    if (kind === 'reserve')
+      children.push(invocation(usdc, 'transfer', [address(source), address(contract), amount(encoded.total)]))
   } else {
     if (!Number.isInteger(mask) || mask < 1 || mask > 0xffff)
       throw new Error('Expected a nonempty 16-bit line mask.')
@@ -333,6 +417,18 @@ async function invoke(signer: Signer, contract: string, id: string, action: Acti
   )
     throw new Error('Missing or invalid Testnet source signature.')
   return { ...(await submit(signed, hash.toString())), kind, source, mask }
+}
+
+export function nominate(
+  creator: Signer,
+  contract: string,
+  id: string,
+  store: string,
+  desk: string,
+  fees: string[],
+  windows: number[],
+): Promise<Step> {
+  return invoke(creator, contract, id, { kind: 'nominate', store, desk, fees, windows })
 }
 
 export function reserve(
