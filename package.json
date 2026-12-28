@@ -10,7 +10,12 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "verify": "tsx scripts/verify.ts",
+    "rehearse": "tsx scripts/rehearse.ts",
+    "deploy:testnet": "tsx scripts/deploy.ts",
+    "e2e": "playwright test",
+    "format:check": "prettier --check \"src/**/*.{ts,css}\" \"scripts/**/*.ts\" \"tests/**/*.ts\""
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.2.5",
@@ -25,6 +30,7 @@
     "@playwright/test": "^1.57.0",
     "@types/node": "^24.0.0",
     "@types/qrcode": "^1.5.6",
+    "prettier": "^3.10.3",
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",
     "vite": "^7.2.0"

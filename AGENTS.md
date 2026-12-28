@@ -1,6 +1,8 @@
-# Hemline • Stellar Hacks Full Orbit
-Build a testnet-only, verifiable checkout for creator storefronts. A shopper pays once and each line's affiliate split is pending until its own return cutoff. Merchant can refund an entire line to the original buyer before cutoff. Anyone can release the seller and creator split after cutoff. Never sign mainnet, import secrets or use a real wallet. No production claims, no misleading or fabricated evidence. No push, publishing, deployment, public submissions or external messages by workers. Scope changes to assigned files only. Keep original code and clear limitations. Git author should use public GitHub noreply address. Never include local paths or private contacts in public files.
-## Frozen wire contract
-Native XLM Stellar Asset Contract on testnet is fixed in __constructor(token: Address). fund(id: u64, dest: MuxedAddress, buyer: Address, seller: Address, terms: Vec<Term>) -> (), refund(id: u64, index: u32) -> (), settle(id: u64,index:u32) -> (), get(id:u64) -> Order. fund requires buyer auth and pulls exact sum via SAC transfer to W address encoding this contract + id (Protocol 30 CAP-84). Hash-free order ID is a fresh random nonzero 64-bit number. Term {creator: Address,gross:i128,bps:u32,window:u32} (window in seconds). Order {buyer:Address,seller:Address,opened:u64,lines:Vec<Line>}, Line {creator:Address,gross:i128,bps:u32,unlock:u64,status:u32}. Time fields UNIX seconds. status 0 held,1 refunded,2 paid. One-way transitions, boundary: now < unlock for refund, otherwise permissionless settle. Affiliate gets floor(gross*bps/10000), seller gets remainder. Test cart 72 XLM at 15% held 300s (canvas tote), 48 XLM at 10% held 15s (cap), two creators. Short windows only for demo. Shared TS types src/types.ts.
-## Boundaries
-Coordinator owns UI, root files, on-chain deploy, e2e, release, documentation and integration. Worker contract owns contract/. Worker client owns src/chain.ts, src/chain/ and tests/chain.test.ts. Worker research owns docs/field-notes.md only. Do not modify assigned API without coordinating.
+# Hemline contributor notes
+
+Start the storefront with `npm ci && npm run dev` from the repository root. No environment variables are needed. See [README.md](README.md) for Testnet receipts, independent verification, and contract builds.
+
+- Use Testnet only. Generate disposable identities at runtime. Keep signing keys out of the repository, browser storage, URLs and logs.
+- Store all money as integer stroops. Keep the exact time boundary shared across the contract, tests and product copy.
+- Keep recorded orders distinct from live RPC reads. Do not replace the reference proof with a different deployment.
+- Run `npm run build`, `npm test` and `npm run e2e` after making changes. The opt-in two-browser test spends free Testnet XLM and requires network access.

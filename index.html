@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f8f1" />
+    <meta
+      name="description"
+      content="Try a creator checkout on Stellar Testnet. Return one item, settle the other and audit every stroop on a single receipt."
+    />
+    <meta property="og:title" content="Hemline · Creator payouts on Stellar" />
+    <meta
+      property="og:description"
+      content="Return the tote. Pay the cap’s creator. One checkout with a separate return window for every item."
+    />
+    <meta property="og:image" content="https://stetang98.github.io/hemline/cover.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@Stetang3438" />
+    <title>Hemline — Return-aware creator payouts</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a href="./" class="brand" aria-label="Hemline checkout"
+          ><svg width="39" height="33" viewBox="0 0 41 32" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="6.3" d="M3 29 16 3M14 29 27 3M25 29 38 3" /></svg
+          >Hemline</a
+        >
+        <nav aria-label="Workspace">
+          <button data-do="home">Checkout</button><button data-do="receipts">Receipts</button
+          ><button data-do="guide">How it works</button>
+        </nav>
+        <div class="network"><span class="dot"></span>Stellar Testnet</div>
+      </div>
+    </header>
+    <main id="app" class="wrap" aria-live="off"></main>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <dialog id="sheet" aria-labelledby="dialog-title"></dialog>
+    <footer class="wrap">
+      <span>Hemline <i>/</i> Stellar Hacks · Full Orbit</span><span id="foot"></span>
+    </footer>
+    <noscript>This interactive checkout requires JavaScript.</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
