@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.env*
+!.env.example
+target/
+.DS_Store
+.stellar/
+.vercel/
+.tmp/
+*.key
+*.pem
+*.secret
+*.tsbuildinfo
+test-results/
+playwright-report/
+coverage/
