@@ -11,25 +11,26 @@
     />
     <title>Hemline · Test two payout cycles</title>
     <link rel="icon" href="./icon.svg" />
-    <script type="module" crossorigin src="./assets/pilot-85ogMLk0.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/export-BMMsLmIF.js">
+    <script type="module" crossorigin src="./assets/pilot-B4M1kqfF.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/style-PK6Q0Wrw.js">
     <link rel="modulepreload" crossorigin href="./assets/reconcile-O5OYvg7x.js">
     <link rel="modulepreload" crossorigin href="./assets/fee-cost-42QymJ_f.js">
-    <link rel="stylesheet" crossorigin href="./assets/export-C9vwGU79.css">
+    <link rel="modulepreload" crossorigin href="./assets/export-DynJFS6N.js">
+    <link rel="stylesheet" crossorigin href="./assets/style-C9vwGU79.css">
     <link rel="stylesheet" crossorigin href="./assets/reconcile-D50Ziylu.css">
-    <link rel="stylesheet" crossorigin href="./assets/pilot-DOR06exB.css">
+    <link rel="stylesheet" crossorigin href="./assets/pilot-xKZ__i8G.css">
     <link rel="stylesheet" crossorigin href="./assets/board-Dsdpfxd9.css">
   </head>
   <body class="joint review pilot">
     <header>
       <div class="jwrap">
-        <a class="brand" href="./mandate.html"
+        <a class="brand" href="./creator.html"
           ><svg width="39" height="33" viewBox="0 0 41 32" aria-hidden="true">
             <path stroke="currentColor" stroke-width="6.3" d="M3 29 16 3M14 29 27 3M25 29 38 3" /></svg
           >Hemline</a
         >
         <nav aria-label="Workspaces">
-          <a href="./mandate.html">Stellar proof</a><a href="./match.html">Payout check</a
+          <a href="./creator.html">Stellar proof</a><a href="./match.html">Payout check</a
           ><a class="active" aria-current="page" href="./pilot.html">Pilot test</a>
         </nav>
         <a href="#why" id="source">Field evidence ↓</a>
@@ -109,7 +110,21 @@
             <div id="protected"></div>
             <h2 id="title"></h2>
             <p id="finding"></p>
-            <a href="./mandate.html">See how Stellar enforces the rule →</a>
+            <table aria-label="Shop plus desk compared with shop alone" aria-describedby="impact-note">
+              <thead>
+                <tr>
+                  <th scope="col">Vs. shop alone</th>
+                  <th scope="col">Extra fixes</th>
+                  <th scope="col">New mistakes</th>
+                </tr>
+              </thead>
+              <tbody id="impact"></tbody>
+            </table>
+            <p id="impact-note">
+              Each cell shows the fee count and dollar error the desk removes or adds. Fixes restore creator
+              pay.
+            </p>
+            <a href="./creator.html">See how Stellar enforces the rule →</a>
           </section>
         </div>
         <section class="r-card economics">
@@ -119,8 +134,8 @@
             <button type="button" id="save" class="quiet">Download totals ↓</button>
           </div>
           <p>
-            For the retailer, separate the value of a second check from the cost of enforcing it. Count only
-            work you can remove. A corrected payout is money changing hands.
+            Estimate costs separately for each cycle. Count only work the retailer can eliminate. Changes to
+            creator pay never count as retailer savings.
           </p>
           <div class="money-grid">
             <div>
@@ -148,6 +163,43 @@
           </div>
         </section>
       </div>
+      <section class="r-card economics" id="advance">
+        <div class="micro">Creator costs　/　Separate comparison</div>
+        <div class="r-title">
+          <h2>Already paying to get paid sooner?</h2>
+          <button class="solid" type="button" id="cashExample">Try a $100 example</button
+          ><button type="button" class="quiet" id="cashReset">Clear costs</button>
+        </div>
+        <p>
+          Compare only earned commissions where a funded release could reach you by the same date as an
+          advance. Exclude any amount still under review on that date. The store must agree to fund first.
+          Hemline cannot lend against pending earnings.
+        </p>
+        <div class="money-grid">
+          <div id="cashInputs"></div>
+          <div id="cashResult" role="status"></div>
+        </div>
+        <details>
+          <summary>What is the comparison worth?</summary>
+          <p>
+            For each closed period use one group with the same lead time. Count only a documented advance fee
+            you would avoid. Subtract extra costs across all parties, including the retailer’s financing,
+            warehouse labor, conversion and settlement. A positive difference does not mean the shop earns it.
+            Never add this to the other budget.
+          </p>
+          <p>
+            <a
+              href="https://help.impact.com/partner/what-would-you-like-to-learn-about/platform-features/finance/payments-withdrawals-and-balance/instant-withdrawals/access-your-earnings-sooner"
+              target="_blank"
+              rel="noopener"
+              >impact.com Lightning Pay</a
+            >
+            publishes prices for eligible US and Canadian USD partners. The listed fee is context only and
+            uses nearest-cent rounding. We exclude day 7 because the cutoff language overlaps the first band.
+            This independent calculator does not read your order file or check eligibility.
+          </p>
+        </details>
+      </section>
       <section id="why">
         <div class="micro">Market evidence　/　28 December 2026</div>
         <h2>Check the agreement first.</h2>
