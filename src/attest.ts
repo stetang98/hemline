@@ -1,5 +1,6 @@
 import { Address, Asset, Contract, hash, Networks, xdr } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
+import joint from '../evidence/joint-deployment.json' with { type: 'json' }
 import original from './deployment.ts'
 import offers from './offers/deployments.ts'
 import { issuer, type Currency } from './offers/model.ts'
@@ -9,13 +10,13 @@ function unavailable(): never {
 }
 
 /** Check the current deployment without reading orders or transaction history. */
-export async function attest(currency?: Currency): Promise<{
+export async function attest(currency?: Currency | 'joint'): Promise<{
   ledger: number
   bytes: number
   sha256: string
   liveUntil: number
 }> {
-  const deployment = currency ? offers[currency] : original
+  const deployment = currency === 'joint' ? joint : currency ? offers[currency] : original
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12000 })
   const network = await server.getNetwork().catch(unavailable)
   if (deployment.network !== 'TESTNET' || network.passphrase !== Networks.TESTNET)
@@ -56,16 +57,16 @@ export async function attest(currency?: Currency): Promise<{
     executable.wasmHash.toString() !== deployment.wasmSha256
   )
     throw new Error('The active contract does not run the pinned Hemline Wasm.')
-  const expected = (currency === 'USDC' ? new Asset('USDC', issuer) : Asset.native()).contractId(
-    Networks.TESTNET,
-  )
+  const expected = (
+    currency === 'USDC' || currency === 'joint' ? new Asset('USDC', issuer) : Asset.native()
+  ).contractId(Networks.TESTNET)
   const token = new xdr.ScMapEntry({
     key: xdr.ScVal.scvSymbol('token'),
     val: new Address(expected).toScVal(),
   })
   if (deployment.token !== expected || storage?.length !== 1 || !storage[0].equals(token))
     throw new Error(
-      currency === 'USDC'
+      currency === 'USDC' || currency === 'joint'
         ? 'Contract does not hold the expected Testnet USDC configuration.'
         : 'Contract storage must contain only the native Testnet XLM token.',
     )

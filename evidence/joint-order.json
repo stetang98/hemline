@@ -1,0 +1,63 @@
+{
+  "id": "6454366997596513391",
+  "pool": {
+    "store": "GC6OVDQZY3RJSO7G7BRYQG3X4BH465CPJAPQNQXIUS7GYUCAZWA5VKVW",
+    "desk": "GAG366RGVVXGKGFYLIIHK4N6AZYCTK45XZE62ZZE5OLSYDMREI23P57M",
+    "creator": "GBBQ2HJZL5TGWENOCD45SKBYMIKYGFQJH2BY42WH7UCT7HSWWUTAFCXL",
+    "fees": [
+      "10000000",
+      "12000000",
+      "14000000",
+      "16000000",
+      "18000000",
+      "20000000"
+    ],
+    "cutoffs": [
+      1798448356,
+      1798448356,
+      1798448356,
+      1798448356,
+      1798448356,
+      1798448101
+    ],
+    "opened": 1798448056,
+    "store_ok": 63,
+    "desk_ok": 31,
+    "voided": 31,
+    "paid": 32
+  },
+  "steps": [
+    {
+      "hash": "deeeacf8851c8869cb738f4a318e63bf417534ce09b68bf97d00b4a0565dd598",
+      "ledger": 6484879,
+      "at": 1798448056,
+      "kind": "reserve",
+      "source": "GC6OVDQZY3RJSO7G7BRYQG3X4BH465CPJAPQNQXIUS7GYUCAZWA5VKVW",
+      "mask": 0
+    },
+    {
+      "hash": "f65b3dfa7c134449bfba9a87d0bc139ae4d04f7c326b17db1b6796058c77b209",
+      "ledger": 6484880,
+      "at": 1798448061,
+      "kind": "approve",
+      "source": "GC6OVDQZY3RJSO7G7BRYQG3X4BH465CPJAPQNQXIUS7GYUCAZWA5VKVW",
+      "mask": 63
+    },
+    {
+      "hash": "8de3ba79214eee5caa22406bde929bc1b52a6de4604417e31f3546337fd5208b",
+      "ledger": 6484881,
+      "at": 1798448066,
+      "kind": "approve",
+      "source": "GAG366RGVVXGKGFYLIIHK4N6AZYCTK45XZE62ZZE5OLSYDMREI23P57M",
+      "mask": 31
+    },
+    {
+      "hash": "4e6af2a13bd955a877a7c310b539bfff2e2c5cbc7162c7111b64ae6b437ebc5f",
+      "ledger": 6484891,
+      "at": 1798448116,
+      "kind": "release",
+      "source": "GBYIPU2QHLULUWPOLCMCRMAEAWDC5Q3EFSIC7UQDMSGD23JO3AORWGLU",
+      "mask": 32
+    }
+  ]
+}
