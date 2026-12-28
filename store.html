@@ -81,6 +81,55 @@
           >When is full escrow worth it? ↗</a
         >
       </div>
+      <section id="cost" aria-labelledby="budget-title">
+        <div class="eyebrow" id="budget-source">Commission reserve</div>
+        <h2 id="budget-title">Would a second signature be worth it?</h2>
+        <p>
+          Count only commissions a store tried to reverse on kept items. Use the same orders and period for
+          costs. Your CSV cannot tell us which fees were disputed.
+        </p>
+        <div class="budget-inputs">
+          <label
+            >Disputed fees ($)<input
+              inputmode="decimal"
+              autocomplete="off"
+              id="disputed"
+              value="0.00"
+              maxlength="13"
+          /></label>
+          <label
+            >Annual funding rate (%)<input
+              inputmode="decimal"
+              autocomplete="off"
+              id="annual"
+              value="10"
+              maxlength="6"
+          /></label>
+          <label
+            >Extra operating costs ($)<input
+              inputmode="decimal"
+              autocomplete="off"
+              id="ops"
+              value="0.00"
+              maxlength="13"
+          /></label>
+        </div>
+        <div id="estimate" aria-live="polite"></div>
+        <details>
+          <summary>What counts as a cost?</summary>
+          <p>
+            The default 10% rate is illustrative. Multiply each commission by days until refund or release,
+            whichever comes first. Apply simple annual funding cost over 365 days and round the total up to a
+            cent. Include all extra network, warehouse and staff costs above.
+          </p>
+          <p>
+            We assume immediate settlement. A missed deadline or slow release can cost more. Disputed fees
+            measure creator exposure. They are neither a merchant saving nor guaranteed recoveries. No costs
+            are inferred from Testnet.
+          </p>
+        </details>
+        <a class="textlink" href="./mandate.html">See a disputed fee on Stellar ↗</a>
+      </section>
       <section class="handoff" aria-label="Create a test quote">
         <div>
           <h2>Try a two-item order</h2>

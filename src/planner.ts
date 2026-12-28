@@ -1,5 +1,6 @@
 import './style.css'
 import './planner.css'
+import { feeBudget, hundredths } from './fee-cost'
 import { ordersForExport, showPlan } from './plan-panel'
 import { ic, safe } from './lib'
 import { compare, parseOrders, type Report } from './policy'
@@ -48,10 +49,54 @@ function table() {
   el<HTMLButtonElement>('prev').disabled = page === 0
   el<HTMLButtonElement>('next').disabled = end >= rows.length
 }
+function estimate() {
+  el('budget-source').textContent =
+    (isSample ? 'Fictional sample' : 'Local CSV') +
+    ' · ' +
+    report.orders +
+    ' orders · ' +
+    usd(report.keptFees) +
+    ' in kept-item fees'
+  const read = (field: string) => hundredths(el<HTMLInputElement>(field).value)
+  const panel = el('estimate')
+  try {
+    const disputed = read('disputed')
+    const b = feeBudget(report, read('annual'), read('ops'), disputed)
+    const note = !report.keptFees
+      ? 'No kept commission to protect in these rows.'
+      : !disputed
+        ? 'No disputed fees entered. These rows alone do not justify a second signer.'
+        : b.gap
+          ? 'Even if every disputed fee were protected, costs would exceed that amount by ' + usd(b.gap) + '.'
+          : 'At least ' +
+            usd(b.threshold) +
+            ' of ' +
+            usd(disputed) +
+            ' would have to be protected to cover these costs across both parties.'
+    panel.innerHTML =
+      '<div><small>Fee dollar-days</small><b>' +
+      usd(b.centDays) +
+      '</b><small>Cart hold · ' +
+      usd(b.cartDays) +
+      '</small></div><div><small>Funding cost</small><b>' +
+      usd(b.financing) +
+      '</b><small>On ' +
+      usd(b.fees) +
+      ' in total fees</small></div><div><small>Cost including operations</small><b>' +
+      usd(b.threshold) +
+      '</b><small>For all loaded rows</small></div><p>' +
+      note +
+      '</p>'
+  } catch (error) {
+    panel.textContent = error instanceof Error ? error.message : 'Review the cost inputs.'
+  }
+}
+for (const id of ['annual', 'disputed', 'ops']) el(id).oninput = estimate
 function refresh() {
   const floor = Number(slider.value)
   report = compare(rows, floor)
   showPlan(report, isSample, floor)
+  estimate()
   const {
     orders,
     mixed,
@@ -114,6 +159,10 @@ function refresh() {
 }
 function reset() {
   page = 0
+  for (const id of ['annual', 'disputed', 'ops']) {
+    const field = el<HTMLInputElement>(id)
+    field.value = field.defaultValue
+  }
   ordersForExport(rows)
   slider.value = '0'
   slider.max = String(rows.reduce((d, r) => Math.max(d, r.days), 1))

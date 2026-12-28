@@ -24,6 +24,12 @@ for (const width of [320, 390, 1366]) {
       await p.reload()
       await expect(cmd(p, 'm' + i)).toHaveAttribute('aria-pressed', 'true')
     }
+    await cmd(p, 'mandate-terms').click()
+    await p.locator('.units summary').click()
+    await expect(p.locator('.units code')).toHaveCount(6)
+    await expect(p.locator('.units code').last()).toHaveText('HL-12359649315523549540-6')
+    expect(await p.locator('#panel').evaluate((d) => d.scrollWidth <= d.clientWidth)).toBeTruthy()
+    await p.keyboard.press('Escape')
     await cmd(p, 'swap').click()
     await cmd(p, 'probe').click()
     await expect(p.locator('#probe-status')).toContainText('No rejection verified', { timeout: 28000 })
@@ -116,6 +122,9 @@ test('A creator nominates an independent desk before a store funds across four T
     await cmd(store, 'inspect').click()
     await ready(store, '#mid')
     await expect(store.locator('.keyline')).toHaveCount(3)
+    expect(await store.locator('.units code').allTextContents()).toEqual(
+      await creator.locator('.units code').allTextContents(),
+    )
     await cmd(store, 'swap').click()
     await cmd(store, 'probe').click()
     await expect(store.locator('#probe-status')).toContainText('Replacement rejected · #17', {
@@ -142,6 +151,7 @@ test('A creator nominates an independent desk before a store funds across four T
     await ready(desk, '#oid')
     await expect(cmd(desk, 'store')).toHaveCount(0)
     await cmd(desk, 'desk').click()
+    await expect(desk.locator('.unit-key').first()).toContainText('HL-' + id + '-1')
     await desk.locator('#warehouse summary').click()
     const dl = desk.waitForEvent('download')
     await cmd(desk, 'sample-file').click()

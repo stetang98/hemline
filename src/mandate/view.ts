@@ -1,7 +1,7 @@
 import { parseId } from '../offers/model'
 import { amount } from '../money'
 import { ic, short, safe, human } from '../lib'
-import { btn, link, matrix, money, words, terms } from '../joint/view'
+import { btn, link, matrix, money, words, terms, units } from '../joint/view'
 import type { Mandate } from '../joint/types'
 import type { Seat } from './session'
 import { consent } from './terms'
@@ -21,6 +21,7 @@ export const labels = [
 export function signedTerms() {
   return (
     terms(example.pool, example.id, deployment.contract) +
+    units(example.id, example.pool.fees) +
     `<p>Creator signed at ${human(example.steps[0].at)}. Funding had to occur before ${human(pin.expires)}. The store cannot replace these terms.</p>`
   )
 }
@@ -54,7 +55,7 @@ export function card(stage: number) {
  <a href="./joint.html">Check the two earlier orders ↗</a></section>
  <section><div class="micro">Merchant evidence</div><h2>When would this help?</h2><p>We checked 14 real orders from overlapping statements. All had one SKU. None showed affiliate fees or refund subtotals above or below zero. This sample gives the shop no reason to switch.</p>
  <p>Test first with merchants paying creators across several products and using a separate warehouse. A public address cannot prove who controls it or what arrived. The scenario above is simulated on Testnet.</p>
- <a href="https://github.com/stetang98/hemline/blob/main/docs/merchant-check.md" rel="noopener" target="_blank">Run the private order check ↗</a></section></div>`
+ <a href="https://github.com/stetang98/hemline/blob/main/docs/merchant-check.md" rel="noopener" target="_blank">Run the private order check ↗</a> · <a href="./store.html#cost">Compare fees and costs ↗</a></section></div>`
 }
 export function fullKeys(m: Mandate) {
   return (['creator', 'store', 'desk'] as const)
@@ -115,11 +116,11 @@ export function work(seat: Seat, keys: Keys, draft: string, m?: Mandate) {
     const total = m.fees.reduce((n, x) => n + BigInt(x), 0n)
     body = `<h2>Invitation #<span id="mid">${safe(draft)}</span></h2>
  <p>${seat === 'creator' ? 'Ask the store to paste the invitation into its original tab and check your public address.' : 'Check the creator, desk and payment before funding. Only the named store can pay.'} Funding expires ${human(m.expires)}.</p>
- ${fullKeys(m)}<p><b>${amount(total)} test USDC</b> · ${m.fees.map((n, i) => amount(BigInt(n)) + ' / ' + m.windows[i] + 's').join(' · ')}</p>
+ ${fullKeys(m)}${units(draft, m.fees)}<p><b>${amount(total)} test USDC</b> · ${m.fees.map((n, i) => amount(BigInt(n)) + ' / ' + m.windows[i] + 's').join(' · ')}</p>
  ${seat === 'store' || seat === 'demo' ? (seat === 'store' ? confirmIdentity : '') + btn('deposit-m', 'Fund 9 test USDC', 'solid') + ' ' + btn('swap', 'Try replacing the desk') : btn('invite', 'Copy invitation', 'solid')}
  <p>${btn('follow', 'Check funded order ↗')} · ${btn('invite-id', 'Copy order number')}</p>`
   } else if (seat === 'creator' || seat === 'demo') {
-    body = `<h2>Sign the six fees</h2><p>One creator. Five fees of 1.00, 1.20, 1.40, 1.60 and 1.80 with 300 seconds each. One fee of 2.00 with 45 seconds. All in test USDC. Clocks start at funding.</p>
+    body = `<h2>Sign the six fees</h2><p>One creator. Five fees of 1.00, 1.20, 1.40, 1.60 and 1.80 with 300 seconds each. One fee of 2.00 with 45 seconds. All in test USDC. Clocks start at funding. Each fee maps to one demo unit, numbered 1–6 in this order.</p>
  ${seat === 'demo' ? `<p>Demo accounts in this tab. Store ${short(keys.store!, 6)} and desk ${short(keys.desk!, 6)}.</p>` : value('shop', 'Verified store address') + value('warehouse-key', 'Verified desk address') + confirmIdentity}
  ${btn('nominate', 'Sign desk and terms', 'solid')}${draft ? btn('restore-invite', 'Recheck invitation #' + safe(draft)) : ''}`
   } else {

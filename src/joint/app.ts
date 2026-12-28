@@ -17,6 +17,7 @@ import {
   money,
   names,
   options,
+  units,
   panel,
   parties,
   pathFor,
@@ -308,7 +309,7 @@ function decide(role: Action) {
     role === 'store' ? 'Store claim' : role === 'desk' ? 'Desk confirmation' : 'Release fees',
     `<p>${role === 'release' ? 'Only matured fees go to the original creator. The caller cannot redirect them.' : 'Select the returned lines. Your decision cannot be withdrawn. Only matching approvals move money.'}</p>
  ${role === 'desk' ? '<details id="warehouse"><summary>Match a warehouse file</summary><p class="fine-j">Local ShipHero-style example. Use mapped test IDs and one unit per line. We check quantities, not who produced the file. Review before signing.</p>' + btn('sample-file', 'Download sample JSON') + '<label>Load mapped return update<input type="file" id="receipt" accept="application/json,.json"></label><div id="mapping" role="status"></div></details>' : ''}
- <div id="options">${options(pool, mask, defaults)}</div>
+ <div id="options">${options(pool, mask, defaults, choice && role !== 'release' ? id : undefined)}</div>
  <p class="fine-j" id="impact"></p>${btn('confirm', 'Review selection', 'solid')}`,
   )
   updateDecision()
@@ -567,7 +568,8 @@ async function perform(cmd: string) {
   if (cmd === 'terms')
     return modal(
       'Escrow terms',
-      terms(current(), id || record.id, choice ? mandateDeployment.contract : deployment.contract),
+      terms(current(), id || record.id, choice ? mandateDeployment.contract : deployment.contract) +
+        (choice ? units(id || example.id, current().fees) : ''),
     )
   if (cmd === 'compare' || cmd === 'compare-local') return compareReceipts(cmd === 'compare')
   if (cmd === 'proof') return proof()

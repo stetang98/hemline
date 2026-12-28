@@ -1,3 +1,5 @@
+export const unitId = (order: string, index: number) => 'HL-' + order + '-' + (index + 1)
+
 /** Local projection of Return Update fields. An operator must map partner IDs beforehand.
  * Test orders use one physical unit per fee. The file is a proposal and never a signature. */
 export function warehouseFile(id: string, n: number, mask: number) {
@@ -7,7 +9,7 @@ export function warehouseFile(id: string, n: number, mask: number) {
       webhook_type: 'Return Update',
       partner_order_id: key,
       items: Array.from({ length: n }, (_, i) => ({
-        partner_line_item_id: key + '-' + (i + 1),
+        partner_line_item_id: unitId(id, i),
         quantity: 1,
         quantity_received: (mask >> i) & 1,
       })).reverse(),
@@ -31,7 +33,7 @@ export function received(id: string, n: number, raw: string) {
     throw Error('Expected one item per returned line.')
   let mask = 0,
     seen = 0
-  const ids = Array.from({ length: n }, (_, i) => key + '-' + (i + 1))
+  const ids = Array.from({ length: n }, (_, i) => unitId(id, i))
   for (const item of data.items) {
     const i = ids.indexOf(item?.partner_line_item_id)
     if (i < 0) throw Error('Unmapped partner line. Check your IDs.')
