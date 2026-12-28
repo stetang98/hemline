@@ -1,3 +1,11 @@
+export type Mandate = {
+  creator: string
+  store: string
+  desk: string
+  fees: string[]
+  windows: number[]
+  expires: number
+}
 export type Pool = {
   store: string
   desk: string
@@ -14,7 +22,7 @@ export type Step = {
   hash: string
   ledger: number
   at: number
-  kind: 'reserve' | 'approve' | 'release'
+  kind: 'nominate' | 'reserve' | 'approve' | 'release'
   source: string
   mask: number
 }
