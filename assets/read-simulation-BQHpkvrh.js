@@ -1,0 +1,1 @@
+async function c(n,r){let t;const i=new Promise(e=>{t=setTimeout(()=>e(void 0),12e3)}),o=Date.now()+12e3;try{for(const e of[0,350,950]){if(e&&await Promise.race([i,new Promise(s=>setTimeout(s,e))]),Date.now()>=o)return;const a=await Promise.race([i,n.simulateTransaction(r).catch(()=>{})]);if(a||Date.now()>=o)return a}}finally{clearTimeout(t)}}export{c as r};

@@ -11,11 +11,11 @@
     <meta name="theme-color" content="#f9f9f3" />
     <title>Hemline · Return window planner</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/store-BF5Vy8se.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/lib-U-K8YppN.js">
-    <link rel="modulepreload" crossorigin href="./assets/export-DynJFS6N.js">
-    <link rel="stylesheet" crossorigin href="./assets/lib-CFrzM_OJ.css">
-    <link rel="stylesheet" crossorigin href="./assets/store-B4c5vR2T.css">
+    <script type="module" crossorigin src="./assets/store-D98P9YrA.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/export-vHjsR-hB.js">
+    <link rel="modulepreload" crossorigin href="./assets/orders-rEvUeIP2.js">
+    <link rel="stylesheet" crossorigin href="./assets/export-CFrzM_OJ.css">
+    <link rel="stylesheet" crossorigin href="./assets/store-6Kq7WwCM.css">
   </head>
   <body class="planner">
     <header>
@@ -86,6 +86,19 @@
           >When is full escrow worth it? ↗</a
         >
       </div>
+      <section class="handoff" aria-label="Create a test quote">
+        <div>
+          <h2>Try a two-item order</h2>
+          <p id="terms-preview" aria-live="polite"></p>
+          <p class="small" id="handoff-hint"></p>
+        </div>
+        <div class="plan-tools">
+          <label for="basket">Order</label>
+          <select id="basket"></select>
+          <a class="primary" id="open-plan" hidden>Review test quote →</a>
+          <button class="textlink" id="download-plan">Save terms</button>
+        </div>
+      </section>
       <section class="table-panel">
         <div class="table-title">
           <div>
