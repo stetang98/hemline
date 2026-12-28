@@ -25,9 +25,9 @@ function checkSource(tx: Transaction, address: string) {
 }
 
 export async function connectWallet(): Promise<Signer> {
-  const { default: wallet } = await import('@stellar/freighter-api')
+  const { default: wallet } = await import('@stellar/varial-sdk')
   const connection = await wallet.isConnected()
-  if (connection.error || !connection.isConnected) throw new Error('Connect a Freighter-compatible wallet.')
+  if (connection.error || !connection.isConnected) throw new Error('Connect your Varial wallet.')
   const { address, error } = await wallet.requestAccess()
   if (error || !StrKey.isValidEd25519PublicKey(address))
     throw new Error('Wallet access declined or invalid account.')

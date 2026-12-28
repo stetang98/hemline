@@ -21,8 +21,8 @@
     "@fontsource-variable/dm-sans": "^5.2.5",
     "@fontsource-variable/fraunces": "^5.2.5",
     "@fontsource/ibm-plex-mono": "^5.2.5",
-    "@stellar/freighter-api": "6.0.2",
     "@stellar/stellar-sdk": "17.5.0",
+    "@stellar/varial-sdk": "7.0.0",
     "buffer": "^6.0.3",
     "lucide": "^0.562.0",
     "qrcode": "^1.5.4"

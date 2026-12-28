@@ -45,7 +45,7 @@ test('temporary keys stay private and only sign their own Testnet transactions',
   verify(await signer.sign(transaction(signer.address)), [signer.address])
 })
 
-// Exercise the actual Freighter client against an in-memory extension message loop.
+// Varial SDK 7 still uses the FREIGHTER_* message protocol for its browser extension.
 function extension(t: TestContext) {
   const key = Keypair.random()
   const address = key.publicKey()
@@ -63,6 +63,7 @@ function extension(t: TestContext) {
     },
   }
   type Message = {
+    source: string
     type: string
     messageId: number
     accountToSign: string
@@ -92,8 +93,10 @@ function extension(t: TestContext) {
   }
   const stub = Object.assign(new EventTarget(), {
     location: { origin: 'https://localhost' },
-    postMessage(msg: Message) {
+    postMessage(msg: Message, origin: string) {
       queueMicrotask(() => {
+        assert.equal(origin, stub.location.origin)
+        assert.equal(msg.source, 'FREIGHTER_EXTERNAL_MSG_REQUEST')
         const data = { source: 'FREIGHTER_EXTERNAL_MSG_RESPONSE', messagedId: msg.messageId, ...reply(msg) }
         stub.dispatchEvent(Object.assign(new Event('message'), { source: stub, data }))
       })
@@ -109,7 +112,7 @@ function extension(t: TestContext) {
 test('wallet access, active account, permission and Testnet are checked before signing', async (t) => {
   const { state, address } = extension(t)
   state.connected = false
-  await assert.rejects(connectWallet(), /Freighter/)
+  await assert.rejects(connectWallet(), /Varial/)
   state.connected = true
   state.denied = true
   await assert.rejects(connectWallet(), /declined/)
@@ -166,6 +169,22 @@ test('wallet must approve the exact envelope and return the connected account si
     return { signedTransaction: input.toXdr(), signerAddress: address }
   }
   await assert.rejects(signer.sign(tx), /signature/)
+})
+
+test('Varial must preserve prior signatures when co-signing a Testnet envelope', async (t) => {
+  const { state, address } = extension(t)
+  const signer = await connectWallet()
+  const tx = transaction(address)
+  const cosigner = Keypair.random()
+  tx.sign(cosigner)
+  verify(await signer.sign(tx), [cosigner.publicKey(), address])
+
+  const approve = state.sign
+  state.sign = (input) => {
+    input.signatures.pop()
+    return approve(input)
+  }
+  await assert.rejects(signer.sign(tx), /changed/)
 })
 
 function testnet(t: TestContext) {
