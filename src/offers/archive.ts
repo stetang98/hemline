@@ -1,4 +1,5 @@
 import { Networks, xdr } from '@stellar/stellar-sdk/base'
+import reserve from '../../evidence/history/reserve.json' with { type: 'json' }
 import usdc from '../../evidence/history/signed-usdc.json' with { type: 'json' }
 import xlm from '../../evidence/history/signed-xlm.json' with { type: 'json' }
 import deployments from './deployments.ts'
@@ -6,8 +7,8 @@ import type { Entry } from './model.ts'
 import { assetFor, check, checkSignature, checkStep, references, replay } from './trail-replay.ts'
 
 /** Local consistency only. Source signatures do not attest to ledger inclusion, close times or results. */
-export async function checkSignedArchive(e: Entry): Promise<{ calls: number; transfers: number }> {
-  const archive = [usdc, xlm].find((a) => a.currency === e.currency && a.id === e.id)
+export function replaySignedArchive(e: Entry) {
+  const archive = [usdc, xlm, reserve].find((a) => a.currency === e.currency && a.id === e.id)
   check(archive, 'No saved Testnet history for this signed order.')
   const { network, currency, contract, token } = deployments[e.currency]
   check(
@@ -21,7 +22,7 @@ export async function checkSignedArchive(e: Entry): Promise<{ calls: number; tra
   const steps = refs.map((tx, i) => {
     const row = archive.transactions[i]
     check(row.ledger === tx.ledger && row.at === tx.at, 'Saved Testnet ledger or time mismatch.')
-    // In both examples each transaction closed in a separate ledger.
+    // Each saved transaction closed in a separate ledger.
     if (i)
       check(tx.ledger > refs[i - 1].ledger && tx.at > refs[i - 1].at, 'Incorrect Testnet transaction order.')
     const step = checkStep(
@@ -33,6 +34,10 @@ export async function checkSignedArchive(e: Entry): Promise<{ calls: number; tra
     checkSignature(step)
     return step
   })
-  const rows = replay(contract, e, steps)
+  return replay(contract, e, steps)
+}
+
+export async function checkSignedArchive(e: Entry): Promise<{ calls: number; transfers: number }> {
+  const rows = replaySignedArchive(e)
   return { calls: rows.length, transfers: rows.flatMap((r) => r.transfers).length }
 }
