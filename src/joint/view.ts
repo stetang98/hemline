@@ -1,3 +1,4 @@
+import { boundPage, items, products } from '../bound/manifest.ts'
 import { unitId } from './returns'
 import comparison from '../../evidence/joint-cost.json' with { type: 'json' }
 import { amount } from '../money'
@@ -103,14 +104,14 @@ export function terms(p: Pool, id: string, contract: string) {
 }
 export function units(id: string, fees: string[]) {
   return `<details class="units"><summary>Check warehouse line IDs</summary>
-  <p class="fine-j">One unit per fee. These example IDs come from the signed order number and fee position. The contract has no product or warehouse file on record.</p>
-  ${fees.map((f, i) => `<div><code>${safe(unitId(id, i))}</code><b>${amount(BigInt(f))} USDC</b></div>`).join('')}</details>`
+  <p class="fine-j">One unit per fee. These example IDs come from the signed order number and fee position. ${boundPage ? 'The signed digest covers the product codes and quantities shown here.' : 'The contract has no product or warehouse file on record.'}</p>
+  ${fees.map((f, i) => `<div><code>${safe(unitId(id, i))}${boundPage ? ' · ' + items(id)[i][1] : ''}</code><b>${amount(BigInt(f))} USDC</b></div>`).join('')}</details>`
 }
 export function options(p: Pool, mask: number, selected: number, order?: string) {
   return indices(mask)
     .map(
       (i) =>
-        `<label class="selection"><input type="checkbox" value="${1 << i}" ${(1 << i) & selected ? 'checked' : ''}><span>Fee ${i + 1}${order ? `<small class="unit-key">${safe(unitId(order, i))} · 1 unit</small>` : ''}</span><b>${amount(BigInt(p.fees[i]))} USDC</b></label>`,
+        `<label class="selection"><input type="checkbox" value="${1 << i}" ${(1 << i) & selected ? 'checked' : ''}><span>Fee ${i + 1}${boundPage && order ? ' · ' + products[i] + ' / ' + items(order)[i][1] : ''}${order ? `<small class="unit-key">${safe(unitId(order, i))} · 1 unit</small>` : ''}</span><b>${amount(BigInt(p.fees[i]))} USDC</b></label>`,
     )
     .join('')
 }

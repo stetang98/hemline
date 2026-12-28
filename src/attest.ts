@@ -1,3 +1,4 @@
+import bound from './bound/deployment.ts'
 import { Address, Asset, Contract, hash, Networks, xdr } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
 import mandate from './mandate/deployment.ts'
@@ -11,14 +12,22 @@ function unavailable(): never {
 }
 
 /** Check the current deployment without reading orders or transaction history. */
-export async function attest(currency?: Currency | 'joint' | 'mandate'): Promise<{
+export async function attest(currency?: Currency | 'joint' | 'mandate' | 'bound'): Promise<{
   ledger: number
   bytes: number
   sha256: string
   liveUntil: number
 }> {
   const deployment =
-    currency === 'mandate' ? mandate : currency === 'joint' ? joint : currency ? offers[currency] : original
+    currency === 'bound'
+      ? bound
+      : currency === 'mandate'
+        ? mandate
+        : currency === 'joint'
+          ? joint
+          : currency
+            ? offers[currency]
+            : original
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12000 })
   const network = await server.getNetwork().catch(unavailable)
   if (deployment.network !== 'TESTNET' || network.passphrase !== Networks.TESTNET)
@@ -60,7 +69,7 @@ export async function attest(currency?: Currency | 'joint' | 'mandate'): Promise
   )
     throw new Error('The active contract does not run the pinned Hemline Wasm.')
   const expected = (
-    currency === 'USDC' || currency === 'joint' || currency === 'mandate'
+    currency === 'bound' || currency === 'USDC' || currency === 'joint' || currency === 'mandate'
       ? new Asset('USDC', issuer)
       : Asset.native()
   ).contractId(Networks.TESTNET)
@@ -70,7 +79,7 @@ export async function attest(currency?: Currency | 'joint' | 'mandate'): Promise
   })
   if (deployment.token !== expected || storage?.length !== 1 || !storage[0].equals(token))
     throw new Error(
-      currency === 'USDC' || currency === 'joint' || currency === 'mandate'
+      currency === 'bound' || currency === 'USDC' || currency === 'joint' || currency === 'mandate'
         ? 'Contract does not hold the expected Testnet USDC configuration.'
         : 'Contract storage must contain only the native Testnet XLM token.',
     )

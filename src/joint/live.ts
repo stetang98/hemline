@@ -1,3 +1,5 @@
+import bound from '../bound/deployment.ts'
+import { boundPage, commitment, validateBinding } from '../bound/manifest.ts'
 import { StrKey } from '@stellar/stellar-sdk/base'
 import { attest } from '../attest.ts'
 import { randomId } from '../chain/codec.ts'
@@ -11,10 +13,10 @@ import type { Pool, Step } from './types.ts'
 
 import mandate from '../mandate/deployment.ts'
 let contract = deployment.contract
-let mode: 'mandate' | 'joint' = 'joint'
+let mode: 'bound' | 'mandate' | 'joint' = 'joint'
 export function useMandate(seats: { store?: Signer; desk?: Signer; visitor?: Signer }) {
-  mode = 'mandate'
-  contract = mandate.contract
+  mode = boundPage ? 'bound' : 'mandate'
+  contract = (boundPage ? bound : mandate).contract
   store = seats.store
   desk = seats.desk
   visitor = seats.visitor
@@ -32,10 +34,14 @@ export async function reviewer() {
 export function rights(pool: Pool) {
   return { store: store?.address === pool.store, desk: desk?.address === pool.desk }
 }
+async function currentPool(id: string) {
+  if (mode === 'bound') return validateBinding(id, await readPool(contract, id, true))
+  return readPool(contract, id)
+}
 export async function open(id: string) {
   parseId(id)
   await attest(mode)
-  return readPool(contract, id)
+  return currentPool(id)
 }
 export async function start(external: string, update: Update, remember: (id: string) => void) {
   if (mode !== 'joint') throw Error('Use the creator invitation.')
@@ -88,12 +94,12 @@ export async function act(id: string, shown: Pool, role: Role, mask: number, upd
   const who = role === 'store' ? store : desk
   assertState(who && who.address === current[role], 'This tab cannot approve for that signer.')
   update(role === 'store' ? 'Submitting the store decision…' : 'Submitting the desk decision…')
-  return approve(who, contract, id, mask)
+  return approve(who, contract, id, mask, mode === 'bound' ? await commitment(id) : undefined)
 }
 export async function after(id: string, step: Step) {
   for (let n = 0; n < 4; n++) {
     if (n) await new Promise((resolve) => setTimeout(resolve, 900))
-    const p = await readPool(contract, id)
+    const p = await currentPool(id)
     const result = step.kind === 'release' ? p.paid : step.source === p.store ? p.store_ok : p.desk_ok
     if ((result & step.mask) === step.mask) return p
   }

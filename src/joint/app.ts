@@ -1,3 +1,5 @@
+import boundDeployment from '../bound/deployment.ts'
+import { boundPage, commitment, swapped } from '../bound/manifest'
 import { card, work, example, pin, labels, signedTerms, startInfo, handoff, type Keys } from '../mandate/view'
 import type { Seat } from '../mandate/session'
 import type { Mandate } from './types'
@@ -162,7 +164,7 @@ function drawLive(p: Pool) {
  <h1>${held ? 'Fees in escrow.' : 'Order closed.'}</h1><div class="order-num">#<span id="oid">${safe(id)}</span> ${btn('copy', ic('Copy', 16) + ' Copy link')}</div></div>
  <div class="lead"><p>${tip}</p>${actionBar(p)}</div></div>
  <div class="layout"><section class="decisions"><div class="title-j"><h2>Return approvals</h2>${btn('terms', 'View terms ↗')}</div>
- ${matrix(p)}<div class="after">${next ? `<span>Next cutoff in <b data-clock="${next}">${formatTime(next - now())}</b></span>` : '<span>Ledger time decides eligibility</span>'}
+ ${matrix(p)}${boundPage && 'manifest' in p ? '<p class="fine-j">Signed items checked · ' + safe(String(p.manifest).slice(0, 16)) + '…</p>' : ''}<div class="after">${next ? `<span>Next cutoff in <b data-clock="${next}">${formatTime(next - now())}</b></span>` : '<span>Ledger time decides eligibility</span>'}
  ${btn('read', 'Check on Stellar ' + ic('ShieldCheck', 16))}</div></section>
  ${money(p, auth.store || auth.desk ? 'Keep this tab open. Temporary keys are lost on reload. Only the original accounts can sign approvals.' : 'This public order link contains no signers. Only the store and desk can approve returns.', btn('terms', 'Recipients and deadlines', 'bright'))}</div>
  <div class="liveproof">${parties(p)}${
@@ -457,6 +459,28 @@ async function mandateAction(cmd: string) {
   if (cmd === 'run-m') return modal('Start a new order', startInfo())
   if (cmd === 'mandate-terms') return modal('Signed terms', signedTerms())
   if (cmd === 'mandate-live' || cmd === 'mandate-local') return showInspection(cmd === 'mandate-live')
+  if (cmd === 'probe-items' && boundPage && invitation) {
+    modal(
+      'Switch the tote and cap?',
+      '<p>The total stays at 9 test USDC. Only the two product codes change. Running an unsigned funding simulation…</p><div id="item-result" role="status"></div>',
+    )
+    const el = dialog.querySelector<HTMLElement>('#item-result')!
+    try {
+      const { probeManifest, readMandate } = await import('./client')
+      const m = await readMandate(boundDeployment.contract, draft, true)
+      const r = await probeManifest(
+        boundDeployment.contract,
+        draft,
+        m,
+        await commitment(draft, swapped(draft)),
+        'reserve',
+      )
+      el.textContent = 'List rejected · #' + r.code + ' at ledger ' + r.ledger + '. No money moved.'
+    } catch (e) {
+      el.textContent = 'No rejection verified. ' + warn(e)
+    }
+    return
+  }
   if (cmd === 'swap' || cmd === 'probe') {
     const m = invitation || pin
     if (cmd === 'swap') {
@@ -632,8 +656,11 @@ async function perform(cmd: string) {
   if (cmd === 'terms')
     return modal(
       'Escrow terms',
-      terms(current(), id || record.id, choice ? mandateDeployment.contract : deployment.contract) +
-        (choice ? units(id || example.id, current().fees) : ''),
+      terms(
+        current(),
+        id || record.id,
+        boundPage ? boundDeployment.contract : choice ? mandateDeployment.contract : deployment.contract,
+      ) + (choice ? units(id || example.id, current().fees) : ''),
     )
   if (cmd === 'compare' || cmd === 'compare-local') return compareReceipts(cmd === 'compare')
   if (cmd === 'proof') return proof()
@@ -669,7 +696,8 @@ async function perform(cmd: string) {
       pool = await api!.after(id, tx)
     })
   }
-  if (cmd === 'replay') return location.assign(choice ? './mandate.html' : './joint.html')
+  if (cmd === 'replay')
+    return location.assign(boundPage ? './creator.html' : choice ? './mandate.html' : './joint.html')
   if (/^s[0-3]$/.test(cmd)) {
     stage = Number(cmd[1])
     replace('?step=' + stage)
@@ -715,6 +743,7 @@ if (params.has('id')) {
   if (chosen && (choice ? /^[0-4]$/ : /^[0-3]$/).test(chosen)) stage = Number(chosen)
   const desired = params.get('role')
   if (choice && desired && ['creator', 'desk', 'store'].includes(desired)) seat = desired as Seat
+  if (boundPage && !seat) seat = 'demo'
   if (choice && params.has('review')) {
     seat = 'store'
     draft = params.get('review') || ''

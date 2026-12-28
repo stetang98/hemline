@@ -62,136 +62,148 @@ test('An invitation in a fresh tab cannot create a replacement store or fund', a
   await expect(p.locator('.startdesk')).toContainText('Invalid invitation')
   await expect(cmd(p, 'invite-id')).toHaveCount(0)
 })
-test('A creator nominates an independent desk before a store funds across four Testnet sessions', async ({
-  browser,
-}) => {
-  test.skip(process.env.LIVE_MANDATE !== '1', 'Uses disposable Stellar Testnet accounts.')
-  test.setTimeout(360000)
-  const video = process.env.MANDATE_FILM
-  const size = { width: 1440, height: 900 }
-  const open = () =>
-    browser.newPage({ viewport: size, recordVideo: video ? { dir: video, size } : undefined })
-  const store = await open(),
-    desk = await open(),
-    creator = await open(),
-    guest = await open()
-  const start = Date.now()
-  async function mark(p: Page, label: string) {
-    if (video) {
-      console.log(label, (Date.now() - start) / 1000)
-      await p.screenshot({ path: video + '/' + label + '.png' })
-      await p.waitForTimeout(1400)
-    }
-  }
-  async function ready(p: Page, q: string) {
-    await p
-      .locator(q + ',.err')
-      .first()
-      .waitFor({ timeout: 135000 })
-    expect(await p.locator('.err').allTextContents()).toEqual([])
-  }
-  async function setup(p: Page, role: string) {
-    await p.goto(base + '?role=' + role)
-    await cmd(p, 'setup-' + role).click()
-    await ready(p, '#seat-key')
-    return p.locator('#seat-key').innerText()
-  }
-  try {
-    const shop = await setup(store, 'store')
-    const deskKey = await setup(desk, 'desk')
-    await mark(desk, 'deskKey')
-    const artist = await setup(creator, 'creator')
-    expect(new Set([shop, deskKey, artist]).size).toBe(3)
-    await creator.locator('#shop').fill(shop)
-    await creator.locator('#warehouse-key').fill(deskKey)
-    await creator.locator('#identity').check()
-    await mark(creator, 'nominate')
-    await cmd(creator, 'nominate').click()
-    await ready(creator, '#mid')
-    const id = await creator.locator('#mid').innerText()
-    console.log('Public creator order', id)
-    await mark(creator, 'invite')
-    const link = new URL(base + '?review=' + id, store.url()).href
-    await store.locator('#join-m').fill(link)
-    await store.locator('#expected').fill(deskKey)
-    await cmd(store, 'inspect').click()
-    await expect(store.locator('.err')).toContainText('differs', { timeout: 65000 })
-    await expect(cmd(store, 'deposit-m')).toHaveCount(0)
-    await store.locator('#join-m').fill(link)
-    await store.locator('#expected').fill(artist)
-    await cmd(store, 'inspect').click()
-    await ready(store, '#mid')
-    await expect(store.locator('.keyline')).toHaveCount(3)
-    expect(await store.locator('.units code').allTextContents()).toEqual(
-      await creator.locator('.units code').allTextContents(),
-    )
-    await cmd(store, 'swap').click()
-    await cmd(store, 'probe').click()
-    await expect(store.locator('#probe-status')).toContainText('Replacement rejected · #17', {
-      timeout: 50000,
-    })
-    await mark(store, 'denied')
-    await store.keyboard.press('Escape')
-    await store.locator('#identity').check()
-    await cmd(store, 'deposit-m').click()
-    await ready(store, '#oid')
-    const url = store.url()
-    await expect(values(store)).toHaveText(['0.00', '0.00', '9.00'])
-    await expect(cmd(store, 'desk')).toHaveCount(0)
-    await mark(store, 'cash')
-    await cmd(store, 'store').click()
-    await expect(cmd(store, 'confirm')).toContainText('6 fees')
-    await cmd(store, 'confirm').click()
-    await ready(store, '#oid')
-    await expect(store.locator('.mixed')).toHaveCount(6)
-    await expect(values(store)).toHaveText(['0.00', '0.00', '9.00'])
-    await mark(store, 'claim')
-    await desk.locator('#join-m').fill(url)
-    await cmd(desk, 'desk-open').click()
-    await ready(desk, '#oid')
-    await expect(cmd(desk, 'store')).toHaveCount(0)
-    await cmd(desk, 'desk').click()
-    await expect(desk.locator('.unit-key').first()).toContainText('HL-' + id + '-1')
-    await desk.locator('#warehouse summary').click()
-    const dl = desk.waitForEvent('download')
-    await cmd(desk, 'sample-file').click()
-    const data = await readFile(await (await dl).path())
-    await desk
-      .locator('#receipt')
-      .setInputFiles({ name: 'demo.json', mimeType: 'application/json', buffer: data })
-    await expect(desk.locator('#mapping')).toContainText('5 received')
-    await expect(cmd(desk, 'confirm')).toContainText('7.00')
-    await cmd(desk, 'review-mixed').click()
-    await expect(desk.locator('#mapping')).toContainText('5 passed, 1 failed')
-    await expect(cmd(desk, 'confirm')).toContainText('7.00')
-    await desk.locator('#warehouse summary').click()
-    await mark(desk, 'check')
-    await cmd(desk, 'confirm').click()
-    await ready(desk, '#oid')
-    await expect(values(desk)).toHaveText(['7.00', '0.00', '2.00'])
-    await mark(desk, 'back')
-    console.log('Public Testnet rehearsal', url)
-    await guest.goto(url)
-    await ready(guest, '#oid')
-    await expect(cmd(guest, 'desk')).toHaveCount(0)
-    await expect(cmd(guest, 'store')).toHaveCount(0)
-    await cmd(guest, 'release').waitFor({ timeout: 75000 })
-    await cmd(guest, 'release').click()
-    await expect(cmd(guest, 'confirm')).toContainText('2.00')
-    await mark(guest, 'release')
-    await cmd(guest, 'confirm').click()
-    await ready(guest, '#oid')
-    await expect(values(guest)).toHaveText(['7.00', '2.00', '0.00'])
-    await mark(guest, 'paid')
-    await cmd(creator, 'follow').click()
-    await ready(creator, '#oid')
-    await expect(values(creator)).toHaveText(['7.00', '2.00', '0.00'])
-    await expect(cmd(creator, 'release')).toHaveCount(0)
-    await mark(creator, 'closed')
-  } finally {
-    for (const [tag, p] of Object.entries({ store, desk, creator, guest })) {
-      await p.close()
-      if (video) console.log(tag, await p.video()?.path())
-    }
-  }
-})
+for (const bound of [false, true])
+  test(
+    (bound ? 'Signed item list' : 'Desk only') +
+      ' · A creator nominates an independent desk before a store funds across four Testnet sessions',
+    async ({ browser }) => {
+      const base = bound ? '/sign.html' : '/mandate.html'
+      test.skip(
+        process.env[bound ? 'LIVE_BOUND' : 'LIVE_MANDATE'] !== '1',
+        'Uses disposable Stellar Testnet accounts.',
+      )
+      test.setTimeout(360000)
+      const video = process.env.MANDATE_FILM
+      const size = { width: 1440, height: 900 }
+      const open = () =>
+        browser.newPage({ viewport: size, recordVideo: video ? { dir: video, size } : undefined })
+      const store = await open(),
+        desk = await open(),
+        creator = await open(),
+        guest = await open()
+      const start = Date.now()
+      async function mark(p: Page, label: string) {
+        if (video) {
+          console.log(label, (Date.now() - start) / 1000)
+          await p.screenshot({ path: video + '/' + label + '.png' })
+          await p.waitForTimeout(1400)
+        }
+      }
+      async function ready(p: Page, q: string) {
+        await p
+          .locator(q + ',.err')
+          .first()
+          .waitFor({ timeout: 135000 })
+        expect(await p.locator('.err').allTextContents()).toEqual([])
+      }
+      async function setup(p: Page, role: string) {
+        await p.goto(base + '?role=' + role)
+        await cmd(p, 'setup-' + role).click()
+        await ready(p, '#seat-key')
+        return p.locator('#seat-key').innerText()
+      }
+      try {
+        const shop = await setup(store, 'store')
+        const deskKey = await setup(desk, 'desk')
+        await mark(desk, 'deskKey')
+        const artist = await setup(creator, 'creator')
+        expect(new Set([shop, deskKey, artist]).size).toBe(3)
+        await creator.locator('#shop').fill(shop)
+        await creator.locator('#warehouse-key').fill(deskKey)
+        await creator.locator('#identity').check()
+        await mark(creator, 'nominate')
+        await cmd(creator, 'nominate').click()
+        await ready(creator, '#mid')
+        const id = await creator.locator('#mid').innerText()
+        console.log('Public creator order', id)
+        await mark(creator, 'invite')
+        const link = new URL(base + '?review=' + id, store.url()).href
+        await store.locator('#join-m').fill(link)
+        await store.locator('#expected').fill(deskKey)
+        await cmd(store, 'inspect').click()
+        await expect(store.locator('.err')).toContainText('differs', { timeout: 65000 })
+        await expect(cmd(store, 'deposit-m')).toHaveCount(0)
+        await store.locator('#join-m').fill(link)
+        await store.locator('#expected').fill(artist)
+        await cmd(store, 'inspect').click()
+        await ready(store, '#mid')
+        await expect(store.locator('.keyline')).toHaveCount(3)
+        expect(await store.locator('.units code').allTextContents()).toEqual(
+          await creator.locator('.units code').allTextContents(),
+        )
+        if (bound) {
+          await cmd(store, 'probe-items').click()
+          await expect(store.locator('#item-result')).toContainText('List rejected · #19', { timeout: 50000 })
+        } else {
+          await cmd(store, 'swap').click()
+          await cmd(store, 'probe').click()
+          await expect(store.locator('#probe-status')).toContainText('Replacement rejected · #17', {
+            timeout: 50000,
+          })
+        }
+        await mark(store, 'denied')
+        await store.keyboard.press('Escape')
+        await store.locator('#identity').check()
+        await cmd(store, 'deposit-m').click()
+        await ready(store, '#oid')
+        const url = store.url()
+        await expect(values(store)).toHaveText(['0.00', '0.00', '9.00'])
+        await expect(cmd(store, 'desk')).toHaveCount(0)
+        await mark(store, 'cash')
+        await cmd(store, 'store').click()
+        await expect(cmd(store, 'confirm')).toContainText('6 fees')
+        await cmd(store, 'confirm').click()
+        await ready(store, '#oid')
+        await expect(store.locator('.mixed')).toHaveCount(6)
+        await expect(values(store)).toHaveText(['0.00', '0.00', '9.00'])
+        await mark(store, 'claim')
+        await desk.locator('#join-m').fill(url)
+        await cmd(desk, 'desk-open').click()
+        await ready(desk, '#oid')
+        await expect(cmd(desk, 'store')).toHaveCount(0)
+        await cmd(desk, 'desk').click()
+        await expect(desk.locator('.unit-key').first()).toContainText('HL-' + id + '-1')
+        await desk.locator('#warehouse summary').click()
+        const dl = desk.waitForEvent('download')
+        await cmd(desk, 'sample-file').click()
+        const data = await readFile(await (await dl).path())
+        await desk
+          .locator('#receipt')
+          .setInputFiles({ name: 'demo.json', mimeType: 'application/json', buffer: data })
+        await expect(desk.locator('#mapping')).toContainText('5 received')
+        await expect(cmd(desk, 'confirm')).toContainText('7.00')
+        await cmd(desk, 'review-mixed').click()
+        await expect(desk.locator('#mapping')).toContainText('5 passed, 1 failed')
+        await expect(cmd(desk, 'confirm')).toContainText('7.00')
+        await desk.locator('#warehouse summary').click()
+        await mark(desk, 'check')
+        await cmd(desk, 'confirm').click()
+        await ready(desk, '#oid')
+        await expect(values(desk)).toHaveText(['7.00', '0.00', '2.00'])
+        await mark(desk, 'back')
+        console.log('Public Testnet rehearsal', url)
+        await guest.goto(url)
+        await ready(guest, '#oid')
+        await expect(cmd(guest, 'desk')).toHaveCount(0)
+        await expect(cmd(guest, 'store')).toHaveCount(0)
+        await cmd(guest, 'release').waitFor({ timeout: 75000 })
+        await cmd(guest, 'release').click()
+        await expect(cmd(guest, 'confirm')).toContainText('2.00')
+        await mark(guest, 'release')
+        await cmd(guest, 'confirm').click()
+        await ready(guest, '#oid')
+        await expect(values(guest)).toHaveText(['7.00', '2.00', '0.00'])
+        await mark(guest, 'paid')
+        await cmd(creator, 'follow').click()
+        await ready(creator, '#oid')
+        await expect(values(creator)).toHaveText(['7.00', '2.00', '0.00'])
+        await expect(cmd(creator, 'release')).toHaveCount(0)
+        await mark(creator, 'closed')
+      } finally {
+        for (const [tag, p] of Object.entries({ store, desk, creator, guest })) {
+          await p.close()
+          if (video) console.log(tag, await p.video()?.path())
+        }
+      }
+    },
+  )

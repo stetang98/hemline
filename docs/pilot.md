@@ -43,6 +43,12 @@ For each cycle compare three payouts with the agreed outcome. A store-only rule 
 
 ![Two simulated cycles, illustrating how a store-only decision differs from a joint one.](pilot.png)
 
+### Read the two reports
+
+Compare each cycle separately. Both aggregate exports include dollar amounts for errors the second signer fixes and new errors it introduces. A late receipt can restore one correct payment and create a different overpayment of the same size. Check both amounts even if the total is unchanged. The cost report also estimates the additional avoided expense required to break even. A gap represents a cost to justify, never expected revenue.
+
+The [separate creator comparison](https://stetang98.github.io/hemline/pilot.html#advance) asks whether equivalent payout timing could reduce an actual advance charge. It uses no order rows. See [eligibility and the two-cycle calculation](creator-protection.md#what-would-make-this-worth-buying). Do not add the result to either retailer budget.
+
 ## How an inspection reaches the desk
 
 The [Happy Returns guide](https://developer.happyreturns.com/guides/headless-returns/#return-audit-webhook) and [public schema](https://developer.happyreturns.com/openapi/webhook/return-audit-webhook.yaml) describe an overall failed audit containing one passed and one failed unit. Access is restricted to participating partners. An omitted item or a pending event cannot establish a final outcome.

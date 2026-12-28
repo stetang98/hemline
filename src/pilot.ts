@@ -1,3 +1,4 @@
+import { advance } from './advance'
 import './style.css'
 import './joint/board.css'
 import './match.css'
@@ -276,6 +277,7 @@ function estimate() {
   }
 }
 function clear() {
+  resetAdvance()
   version++
   cycles = []
   $('save').onclick = null
@@ -331,5 +333,80 @@ input('input').onchange = async () => {
   } catch (e) {
     if (token === version) $('alert').textContent = e instanceof Error ? e.message : 'Unable to read file.'
   }
+}
+const cashFields = ['Eligible commission ($)', 'Days early', 'Avoidable fee paid ($)', 'All extra costs ($)']
+$('cashInputs').innerHTML =
+  '<div class="input-row"><b>Same payout date</b><b>First</b><b>Second</b></div>' +
+  cashFields
+    .map(
+      (title, n) =>
+        '<div class="input-row"><span>' +
+        title +
+        '</span>' +
+        [1, 2]
+          .map(
+            (i) =>
+              '<input id="cash' +
+              i +
+              n +
+              '" aria-label="' +
+              title +
+              ' cycle ' +
+              i +
+              '" inputmode="decimal" autocomplete="off" maxlength="12">',
+          )
+          .join('') +
+        '</div>',
+    )
+    .join('')
+let fictional = false
+function resetAdvance() {
+  for (const el of $('cashInputs').querySelectorAll('input')) el.value = ''
+  fictional = false
+  calculateAdvance()
+}
+function calculateAdvance() {
+  const target = $('cashResult')
+  try {
+    const runs = [1, 2].map((i) => {
+      const [c, d, f, a] = cashFields.map((_, n) => input('cash' + i + n).value.trim())
+      if (!c || !d || !f || !a)
+        throw Error('Enter both cycles. Use zero for a fee you did not pay. No savings assumed.')
+      if (!/^[0-9]{1,3}$/.test(d)) throw Error('Use whole days.')
+      return advance(hundredths(c), Number(d), hundredths(f), hundredths(a))
+    })
+    const both = runs.every((r) => r.difference > 0)
+    target.innerHTML =
+      '<b>' +
+      (fictional ? 'Fictional comparison' : 'Your estimates') +
+      '</b>' +
+      runs
+        .map(
+          (r, i) =>
+            '<p>Cycle ' +
+            (i + 1) +
+            ' · listed fee ' +
+            usd(r.published) +
+            ' (' +
+            (r.rate / 100).toFixed(2) +
+            '%)<br><b>After added costs ' +
+            usd(r.difference) +
+            '</b></p>',
+        )
+        .join('') +
+      (both
+        ? 'Both cycles have room to negotiate. Verify timing and who pays each cost.'
+        : 'No repeat cost advantage. Keep the current payment method.')
+  } catch (e) {
+    target.textContent = (e as Error).message
+  }
+}
+$('cashInputs').oninput = calculateAdvance
+$('cashReset').onclick = resetAdvance
+$('cashExample').onclick = () => {
+  fictional = true
+  for (const i of [1, 2])
+    ['100', '35', '3', i === 1 ? '2' : '4'].forEach((v, n) => (input('cash' + i + n).value = v))
+  calculateAdvance()
 }
 select('dispute')

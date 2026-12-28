@@ -1,0 +1,18 @@
+{
+  "network": "TESTNET",
+  "currency": "USDC",
+  "protocolVersion": 30,
+  "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+  "contract": "CCM47ZOG3QBX4SHOJLDOK5FVBIHDDLIDUXDE7AFSGTVQ5SIUXCT2MWIA",
+  "wasmSha256": "8e0659b1867656ddcbf6d0b6f69eb030ca1eb5d6c0720eb426308034021a0081",
+  "upload": {
+    "hash": "2c638917d247befd6d209735a6ae09bcf08dab97482311e0279682721cc8a545",
+    "ledger": 6487844,
+    "at": "1798462881"
+  },
+  "deploy": {
+    "hash": "24acec353e1076947b561d69e807cb630dbbfc9f4d9b797d2c48648443051e71",
+    "ledger": 6487845,
+    "at": "1798462886"
+  }
+}

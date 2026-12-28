@@ -1,3 +1,5 @@
+import bound from '../bound/deployment.ts'
+import { boundPage, commitment, validateBinding } from '../bound/manifest.ts'
 import { StrKey } from '@stellar/stellar-sdk/base'
 import { attest } from '../attest.ts'
 import { randomId } from '../chain/codec.ts'
@@ -16,7 +18,8 @@ import type { Mandate } from '../joint/types.ts'
 import { assertState, fees, windows } from '../joint/model.ts'
 import deployment from './deployment.ts'
 import { ensureDemo, sameTerms } from './terms.ts'
-const { contract } = deployment
+const { contract } = boundPage ? bound : deployment
+const variant = boundPage ? 'bound' : 'mandate'
 export type Seat = 'creator' | 'store' | 'desk' | 'demo'
 type Update = (s: string) => void
 const now = () => Math.floor(Date.now() / 1000)
@@ -30,7 +33,7 @@ export const publicKeys = () => ({ store: store?.address, creator: creator?.addr
 export async function setup(seat: Seat, wallet: boolean, progress: Update) {
   if (active && active !== seat) throw Error('Use a separate tab for another role.')
   progress('Checking the deployed program on Testnet…')
-  await attest('mandate')
+  await attest(variant)
   if (!active) {
     if (seat === 'demo') {
       progress('Creating Testnet roles and trustlines…')
@@ -75,14 +78,25 @@ export async function issue(shop: string, warehouse: string, remember: (id: stri
     checks[0].usdc !== null && checks[1].xlm !== '0',
     'Check the store USDC trustline and the funded desk address.',
   )
-  await attest('mandate')
+  await attest(variant)
   const id = randomId()
   remember(id)
-  return nominate(creator, contract, id, shop, warehouse, fees, windows)
+  return nominate(
+    creator,
+    contract,
+    id,
+    shop,
+    warehouse,
+    fees,
+    windows,
+    boundPage ? await commitment(id) : undefined,
+  )
 }
 export async function readTerms(id: string, expected?: string) {
-  await attest('mandate')
-  const m = await readMandate(contract, id)
+  await attest(variant)
+  const m = boundPage
+    ? await validateBinding(id, await readMandate(contract, id, true))
+    : await readMandate(contract, id)
   if (store && expected !== undefined) ensureDemo(m, { store: store.address, creator: expected }, now())
   if (creator) assertState(m.creator === creator.address, 'A different creator signed this order.')
   return m
@@ -91,11 +105,20 @@ export async function fund(id: string, shown: Mandate) {
   assertState(store, 'Only the nominated store can fund.')
   const fresh = await readTerms(id, shown.creator)
   assertState(sameTerms(fresh, shown), 'These terms changed. Review the signed terms again.')
-  return reserve(store, contract, id, fresh.desk, fresh.creator, fresh.fees, fresh.windows)
+  return reserve(
+    store,
+    contract,
+    id,
+    fresh.desk,
+    fresh.creator,
+    fresh.fees,
+    fresh.windows,
+    boundPage ? await commitment(id) : undefined,
+  )
 }
 export async function testSwap(id: string, m: Mandate, alternate: string, funded = false) {
-  await attest('mandate')
-  const fresh = await readMandate(contract, id)
+  await attest(variant)
+  const fresh = await readTerms(id)
   assertState(sameTerms(fresh, m), 'The nomination differs from the displayed terms.')
   const [changed, control] = await Promise.all([
     probeDesk(contract, id, fresh, alternate),

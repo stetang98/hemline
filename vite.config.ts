@@ -8,6 +8,8 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, _, next) => {
           if (
+            req.url === '/creator.mp4' ||
+            req.url === '/creator.png' ||
             req.url === '/mandate.mp4' ||
             req.url === '/mandate.png' ||
             req.url === '/joint.mp4' ||
@@ -36,6 +38,8 @@ export default defineConfig({
       },
       generateBundle() {
         for (const fileName of [
+          'creator.mp4',
+          'creator.png',
           'mandate.mp4',
           'mandate.png',
           'joint.mp4',
@@ -56,6 +60,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
+        creator: 'creator.html',
+        sign: 'sign.html',
         mandate: 'mandate.html',
         joint: 'joint.html',
         store: 'store.html',

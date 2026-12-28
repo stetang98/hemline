@@ -1,3 +1,4 @@
+import { boundPage, items, products } from '../bound/manifest.ts'
 import { parseId } from '../offers/model'
 import { amount } from '../money'
 import { ic, short, safe, human } from '../lib'
@@ -89,7 +90,7 @@ export function work(seat: Seat, keys: Keys, draft: string, m?: Mandate) {
         : seat === 'store'
           ? 'Store'
           : 'Returns desk'
-  const header = `<div class="micro">Stellar Testnet　/　${title}</div>`
+  const header = `<div class="micro">Stellar Testnet　/　${title}${boundPage ? ' · Signed items' : ''}</div>`
   const action =
     seat === 'creator'
       ? 'Choose your returns desk.'
@@ -118,11 +119,20 @@ export function work(seat: Seat, keys: Keys, draft: string, m?: Mandate) {
     const total = m.fees.reduce((n, x) => n + BigInt(x), 0n)
     body = `<h2>Invitation #<span id="mid">${safe(draft)}</span></h2>
  <p>${seat === 'creator' ? 'Ask the store to paste the invitation into its original tab and check your public address.' : 'Check the creator, desk and payment before funding. Only the named store can pay.'} Funding expires ${human(m.expires)}.</p>
- ${fullKeys(m)}${units(draft, m.fees)}<p><b>${amount(total)} test USDC</b> · ${m.fees.map((n, i) => amount(BigInt(n)) + ' / ' + m.windows[i] + 's').join(' · ')}</p>
- ${seat === 'store' || seat === 'demo' ? (seat === 'store' ? confirmIdentity : '') + btn('deposit-m', 'Fund 9 test USDC', 'solid') + ' ' + btn('swap', 'Try replacing the desk') : btn('invite', 'Copy invitation', 'solid')}
+ ${fullKeys(m)}${boundPage && 'manifest' in m ? '<p>Item list matches the signed digest</p><code class="key">' + safe(m.manifest) + '</code>' : ''}${units(draft, m.fees)}<p><b>${amount(total)} test USDC</b> · ${m.fees.map((n, i) => amount(BigInt(n)) + ' / ' + m.windows[i] + 's').join(' · ')}</p>
+ ${seat === 'store' || seat === 'demo' ? (seat === 'store' ? confirmIdentity : '') + btn('deposit-m', 'Fund 9 test USDC', 'solid') + ' ' + (boundPage ? btn('probe-items', 'Try swapping items') : btn('swap', 'Try replacing the desk')) : btn('invite', 'Copy invitation', 'solid')}
  <p>${btn('follow', 'Check funded order ↗')} · ${btn('invite-id', 'Copy order number')}</p>`
   } else if (seat === 'creator' || seat === 'demo') {
     body = `<h2>Sign the six fees</h2><p>One creator. Five fees of 1.00, 1.20, 1.40, 1.60 and 1.80 with 300 seconds each. One fee of 2.00 with 45 seconds. All in test USDC. Clocks start at funding. Each fee maps to one demo unit, numbered 1–6 in this order.</p>
+ ${
+   boundPage
+     ? '<p><b>Item list · one unit each</b><br>' +
+       items('1')
+         .map((r, i) => i + 1 + ' ' + products[i] + ' (' + r[1] + ')')
+         .join(' · ') +
+       '</p><p class="fine-j">Your signature fixes each item, quantity, fee and deadline. Every approval must use the same list.</p>'
+     : ''
+ }
  ${seat === 'demo' ? `<p>Demo accounts in this tab. Store ${short(keys.store!, 6)} and desk ${short(keys.desk!, 6)}.</p>` : value('shop', 'Verified store address') + value('warehouse-key', 'Verified desk address') + confirmIdentity}
  ${btn('nominate', 'Sign desk and terms', 'solid')}${draft ? btn('restore-invite', 'Recheck invitation #' + safe(draft)) : ''}`
   } else {

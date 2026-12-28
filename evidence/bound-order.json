@@ -1,0 +1,72 @@
+{
+  "id": "15449417475974075903",
+  "pool": {
+    "store": "GBBLWLCBBWS77XPVKAEWMYIPZY7F76OHE3D4MKUHYQFVVOUSILRFP2CZ",
+    "desk": "GDOH7CYPFQN6ZFSJEPFOJEHHLQICUVUXLM6AT4Q4OY3C6NVLS2BXDHZZ",
+    "creator": "GAOQXHHJTFWSWA4XGKXJGOIKJYTV3I3V65MR4YIRH3AYBVHNAQVY3EG3",
+    "fees": [
+      "10000000",
+      "12000000",
+      "14000000",
+      "16000000",
+      "18000000",
+      "20000000"
+    ],
+    "cutoffs": [
+      1798463416,
+      1798463416,
+      1798463416,
+      1798463416,
+      1798463416,
+      1798463161
+    ],
+    "opened": 1798463116,
+    "store_ok": 63,
+    "desk_ok": 31,
+    "voided": 31,
+    "paid": 32,
+    "manifest": "94768d73385a13a6a6188eb3a9c146e67c6b5c4f5b7e72c127fd47cf7a388d04"
+  },
+  "steps": [
+    {
+      "hash": "1f1f2bdcb4f60c2b6bae899df1aad512071ba90d1fb20bd4b1b0928d7a0c74c1",
+      "ledger": 6487890,
+      "at": 1798463111,
+      "kind": "nominate",
+      "source": "GAOQXHHJTFWSWA4XGKXJGOIKJYTV3I3V65MR4YIRH3AYBVHNAQVY3EG3",
+      "mask": 0
+    },
+    {
+      "hash": "d941c55994c2e3640c93321accd2d19ec9ab7b3bf717f7e4af5e4ff2cf5e47fe",
+      "ledger": 6487891,
+      "at": 1798463116,
+      "kind": "reserve",
+      "source": "GBBLWLCBBWS77XPVKAEWMYIPZY7F76OHE3D4MKUHYQFVVOUSILRFP2CZ",
+      "mask": 0
+    },
+    {
+      "hash": "846f9afac4c10779a05ad03ed8312b8732b25df9f67e7de7deeddbdd8708c183",
+      "ledger": 6487892,
+      "at": 1798463121,
+      "kind": "approve",
+      "source": "GBBLWLCBBWS77XPVKAEWMYIPZY7F76OHE3D4MKUHYQFVVOUSILRFP2CZ",
+      "mask": 63
+    },
+    {
+      "hash": "914815166f664297596ac0172f9da47ed7515185d1b6e58fca8a62865da08e48",
+      "ledger": 6487893,
+      "at": 1798463126,
+      "kind": "approve",
+      "source": "GDOH7CYPFQN6ZFSJEPFOJEHHLQICUVUXLM6AT4Q4OY3C6NVLS2BXDHZZ",
+      "mask": 31
+    },
+    {
+      "hash": "16f65efc8b63e892f47f17fc805b8fc32807a672e3e9658c1d00b3024114b242",
+      "ledger": 6487902,
+      "at": 1798463171,
+      "kind": "release",
+      "source": "GC2FZAUXDNNOJ3IBZPGS6QDAMRLDBJH4BHIFD64D2ELGXGCFHGDMM7VE",
+      "mask": 32
+    }
+  ]
+}

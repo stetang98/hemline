@@ -1,32 +1,42 @@
 # Hemline · Who can take back a creator’s commission?
 
-**A merchant reported a commission based on all six items after five came back.** [The merchant](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041) wanted the five fees corrected without wiping out the sixth. We added an extra reversal request to test the opposite risk. The demo is a fictional order.
+**A shop claims six returns. A warehouse confirms five. Who gets the last commission?** On Stellar Testnet, Hemline returned 7 of 9 test USDC to the shop. A visitor released the remaining 2 to the creator, without asking the shop to sign again.
 
-Hemline lets an affiliate manager [match two exports before payday](https://stetang98.github.io/hemline/match.html). Where the store and creator need independent enforcement, the creator selects a returns desk before funding. Soroban returns only the fees both the store and desk approved on time. After each deadline anyone can release that fee to the creator. The caller cannot redirect it.
+[**Try swapping two items**](https://stetang98.github.io/hemline/creator.html) · [**Watch 60 seconds**](https://stetang98.github.io/hemline/creator.mp4) · [**Soroban contract**](bound/src/lib.rs) · [**Check the business case**](https://stetang98.github.io/hemline/pilot.html#advance)
 
-[**Try replacing the desk**](https://stetang98.github.io/hemline/mandate.html) · [**Watch four sessions in 60 seconds**](https://stetang98.github.io/hemline/mandate.mp4) · [**Review the contract**](mandate/src/lib.rs) · [**Test two payout cycles**](https://stetang98.github.io/hemline/pilot.html)
+[![Hemline commission receipt. The creator keeps the cap fee after five other fees return to the shop.](docs/creator.png)](https://stetang98.github.io/hemline/creator.html)
 
-[![The creator chose the returns desk. Five approvals recovered 7 test USDC for the shop and the creator received 2.](docs/mandate.png)](https://stetang98.github.io/hemline/mandate.html)
+A [merchant reported](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041) that five of six items came back and the commission stayed at six. An ordinary adjustment can fix that. We invented a sixth claim to test the opposite risk. What protects the creator when the store wants the last fee back too?
 
-## What changes for an affiliate manager?
+The creator chooses the returns desk and signs the [item list](evidence/manifest.json), shop, fees and deadlines. The store deposits just the commissions. Only a matching pair of timely approvals can send an item’s fee back. After its cutoff anyone can trigger payment to the named creator. The shop cannot replace the warehouse or change the list it signed. The contract cannot inspect a parcel. All four roles in these runs were operated by the builder.
 
-[Everlane excludes returns from commissions](https://www.everlane.com/pages/affiliates). Its [returns provider](https://happyreturns.com/resource/everlane-case-study) checks individual goods. The provider’s [published example](https://developer.happyreturns.com/openapi/webhook/return-audit-webhook.yaml) shows how one item can pass and one fail under the same failed return. We have no relationship with either company or access to their orders. [What we verified at one retailer](docs/same-brand.md).
+### Check the receipt in a minute
 
-Choose **Replay a mixed inspection** on the demo. Both *Mixed* and *Both failed* have the same overall status. Only *Mixed* proposes returning the first fee. The desk can also use a simulated inspection before signing a fresh Testnet order. [Check our separate four-session run](docs/pilot.md#a-separate-four-session-run) with `npm run verify:mandate -- --inspection`. [How the mapping works](docs/pilot.md#how-an-inspection-reaches-the-desk).
+1. Choose **Try swapping items** and **Simulate on Stellar**. Swapping the cap and tote without changing any prices fails at funding and at approval (**#19**). Changing only the desk fails with **#17**. The original order returns **#4**, already funded. All four checks are unsigned.
+2. **Verify on Stellar** checks the deployed code, current state and [five transactions](evidence/bound-order.json). **Item list** lets you download both versions and check either file locally. **Verify saved signatures** checks the [archive](evidence/history/bound.json) if history expires. Offline evidence cannot establish ledger inclusion.
+3. [Run a fresh order](https://stetang98.github.io/hemline/sign.html) or [follow four separate sessions](docs/creator-protection.md#try-four-roles). The video used a separate Testnet order. Both runs ended at 7 for the store, 2 for the creator and 0 held.
 
-**Who pays?** We would test with the partnerships lead at a retailer that pays on kept items and already uses a separate returns desk. [Compare two closed cycles](https://stetang98.github.io/hemline/pilot.html) with the current schedule and a shop-only adjustment. The sample restores $4 to the creator but leaves a negative budget for enforcement. Keep that example local. Only test escrow when the buyer also values a funded commitment the shop cannot reverse alone. No merchant pilot or paid orders.
+### Who would use it?
 
-[Evidence and economics](docs/pilot.md) · [148 public offer listings](evidence/terms.json) · [Offline ShipHero example](docs/shiphero.md) · [Why some programs are excluded](docs/partial-policies.md)
+Start with a creator manager who needs a funded commitment for a kept-item campaign. A partnerships lead must agree to reserve the fees. [Compare two closed cycles](https://stetang98.github.io/hemline/pilot.html) against ordinary shop adjustments first. The disputed example restores $4 to the creator over two cycles but leaves a negative enforcement budget. The [early payment comparison](docs/creator-protection.md#what-would-make-this-worth-buying) only counts a documented avoidable cost. No qualifying orders in our 14-order check, no outside pilot and no paid use.
+
+[Buyer evidence](docs/pilot.md) · [148 public offer listings](evidence/terms.json) · [Offline ShipHero example](docs/shiphero.md) · [Excluded policies](docs/partial-policies.md) · [Match two files](https://stetang98.github.io/hemline/match.html)
 
 ## How to run
 
-Open [Creator choice](https://stetang98.github.io/hemline/mandate.html) or use Node 24 and npm in a fresh clone. One command starts the demo.
+Open [Creator receipt](https://stetang98.github.io/hemline/creator.html) or use Node 24 and npm in a fresh clone. One command starts the demo.
 
 ```sh
-npm ci && npm run dev -- --open /mandate.html
+npm ci && npm run dev -- --open /creator.html
 ```
 
 Use HTTPS or localhost. No backend, environment variables, wallet or Rust installation required. This is a Stellar Testnet prototype using valueless test assets. The recorded order works without network history. Fresh runs depend on Friendbot, Horizon, Soroban RPC and available Testnet USDC liquidity.
+
+From a fresh install, run `npm run verify:bound -- --offline` for the saved signatures and canonical file, then `npm run verify:bound` for current Stellar Testnet reads and the four simulations. [See the evidence and limitations](docs/creator-protection.md).
+
+## Earlier desk-only proof
+
+Open [Creator choice](https://stetang98.github.io/hemline/mandate.html) for the earlier contract that binds a desk without an item digest. **Replay a mixed inspection** compares two returns with the same overall status and different item outcomes. [Separate inspection run](docs/pilot.md#a-separate-four-session-run) · [Mapping](docs/pilot.md#how-an-inspection-reaches-the-desk).
 
 ### Two checks in one minute
 
@@ -259,6 +269,8 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
 | `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
 | `npm run proof` | Check seven signed examples and the original native XLM reference using the saved data only |
+| `npm run verify:bound` | Check the five calls, canonical list, Testnet state, code and four unsigned simulations. Pass `-- --offline` for saved evidence. |
+| `LIVE_BOUND=1 npm run e2e` | Sign the item list in four isolated sessions, test a substitution before funding and settle the last fee |
 | `npm run verify:mandate` | Check the creator nomination, five Testnet calls, payouts and unchanged vs substituted terms. Pass `-- --offline` for local consistency only. |
 | `LIVE_MANDATE=1 npm run e2e` | Independent store, desk, creator and visitor sessions with a wrong creator check and an unsigned desk substitution before funding |
 | `python3 -B -m unittest research.test_holdout research.test_merchant` | Merchant import and holdout tests |
@@ -271,17 +283,21 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run rehearse` | Create another real Testnet order from Node. Does not replace reference evidence. |
 | `npm run format:check` | Check application and test formatting |
 
-The [creator nomination suite](mandate/src/test.rs) includes 26 cases, the [joint suite](joint/src/test.rs) includes 21 cases, the [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run all four against native Rust and their release Wasm as shown below. Enable all six live flags together for the full browser run.
+The [item list suite](bound/src/test.rs) includes 29 cases, the [creator nomination suite](mandate/src/test.rs) includes 26 cases, the [joint suite](joint/src/test.rs) includes 21 cases, the [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run all five against native Rust and their release Wasm as shown below. Enable all seven live flags together for the full browser run.
 
 The browser suite uses Chrome or Playwright Chromium. Install a browser with `npx playwright install chromium` if needed. The browser compatibility unit test reports a skip when no browser is present.
 
-### Rebuild all four contracts
+### Rebuild all five contracts
 
 Use Rust 1.96.1 and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.1.0 for the recorded build. The recorded build uses the Stellar CLI build step. The following runs the same tests against native Rust and the optimized Wasm.
 
 ```sh
 rustup target add wasm32v1-none
-cd mandate
+cd bound
+stellar contract build --locked
+cargo test --locked --lib
+HEMLINE_WASM="$PWD/target/wasm32v1-none/release/hemline_bound.wasm" cargo test --locked --lib
+cd ../mandate
 stellar contract build --locked
 cargo test --locked --lib
 HEMLINE_WASM="$PWD/target/wasm32v1-none/release/hemline_mandate.wasm" cargo test --locked --lib
@@ -304,7 +320,7 @@ Optional from the repository root, `npm run deploy:testnet` deploys a fresh quic
 ## Boundaries
 
 - This is a Testnet prototype. The browser transfer verifier supports the demo’s single-invocation transaction shape and v4 metadata. The signed-order verifier supports direct source-account authorization. The contract has no product attribution, fulfillment or proof of delivery. None of the contracts have received a production security audit.
-- Only full-line refunds are supported. The merchant decides whether to honor a return. The clock starts at payment. There is no dispute process, late clawback, partial quantity adjustment or automatic scheduler.
+- Only full-line refunds are supported. The merchant handles customer refunds. A fee reversal in the current demo also requires the designated desk. The clock starts at funding. There is no dispute process, late clawback, partial quantity adjustment or automatic scheduler.
 - Holding gross proceeds costs the merchant liquidity. An expired item needs a caller to trigger payout. A missing recipient account must be restored or funded before retrying. Archived ledger entries may require restoration.
 - Signed orders links search retained contract events in 10,000-ledger pages within a time budget. Incomplete results have an explicit history retry. Long-lived links can lose transaction history while the current order remains readable. The countdown estimates ledger time using the browser clock.
 
