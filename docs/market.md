@@ -1,6 +1,6 @@
 # Who would pay to check a partial return?
 
-**Start with the affiliate manager at an agency serving shops with third-party returns warehouses.** They already reconcile orders before commission deadlines. The shop would pay for less reconciliation work. Creators benefit from a check on blanket reversals. The next question is how often a separate warehouse record changes a decision that the shop’s existing software would make.
+**Start with the affiliate manager at an agency serving shops with third-party returns warehouses.** They already reconcile orders before commission deadlines. Our hypothesis is that a shop might pay to reduce reconciliation work. Creators benefit from a check on blanket reversals. The next question is how often a separate warehouse record changes a decision that the shop’s existing software would make.
 
 [Try a payout review with two files](https://stetang98.github.io/hemline/match.html) · [Verify what actually ran on Stellar](https://stetang98.github.io/hemline/mandate.html)
 

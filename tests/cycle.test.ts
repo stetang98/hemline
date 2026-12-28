@@ -49,8 +49,8 @@ test('separate budget for enforcement, no transfer double counting and both cycl
   assert.equal(decision(c, [paid, paid]).next, 'trial')
   assert.equal(decision(c, [paid, { ...paid, minutes: 2 }]).next, 'cost')
   assert.equal(decision(c, [paid, { ...paid, enforcement: 57 }]).next, 'local')
-  assert.equal(decision(run(one, two.replace('3,,0', '3,,8')), [paid, paid]).next, 'baseline')
-  assert.equal(decision(run(one, two.replace('3,,0', ',,0')), [paid, paid]).next, 'baseline')
+  assert.equal(decision(run(one, two.replace('3,,0', '3,,8')), [paid, paid]).next, 'review')
+  assert.equal(decision(run(one, two.replace('3,,0', ',,0')), [paid, paid]).next, 'review')
   for (const field of Object.keys(inputs)) assert.throws(() => budget(c[0], { ...inputs, [field]: -1 }))
   assert.throws(() => budget(c[0], { ...inputs, annual: 10001 }))
   assert.throws(() => decision(c, [inputs]))
@@ -66,4 +66,18 @@ test('maximum prices, days, and 10,000 rows preserve exact costs with ceiling', 
     Math.ceil((4500000000000 * 9999) / 3650000),
   )
   assert.equal(c[0].protected, 50_000_000_000)
+})
+
+test('six scheduled, five valid returns in each cycle only need shop-side correction', () => {
+  const rows = [1, 2].flatMap((c) =>
+    [1, 1, 1, 2, 2, 2].map((fee, i) =>
+      [c, 'A' + c, 'F' + i, fee, 30, i < 5 ? 3 : '', i < 5 ? 4 : '', fee, i < 5 ? 0 : fee].join(','),
+    ),
+  )
+  const c = run(...rows)
+  assert.equal(c[0].scheduled.over + c[1].scheduled.over, 1400)
+  assert.ok(c.every((x) => x.scheduled.errors === 5 && x.shop.errors === 0 && x.joint.errors === 0))
+  assert.equal(decision(c, [inputs, inputs]).next, 'prorate')
+  const current = run(...rows.map((s) => s.replace('3,4,1,0', '3,4,0,0').replace('3,4,2,0', '3,4,0,0')))
+  assert.equal(decision(current, [inputs, inputs]).next, 'baseline')
 })

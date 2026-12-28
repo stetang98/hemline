@@ -115,15 +115,15 @@ export function decision(cycles: Cycle[], costs: Costs[]) {
   const estimates = cycles.map((c, i) => budget(c, costs[i]))
   const check = Math.min(...estimates.map((v) => v.offline))
   const enforce = Math.min(...estimates.map((v) => v.onchain))
-  // Both comparators must need correction, and no new errors may slip through.
-  const next = cycles.some((c) => c.joint.errors)
-    ? 'stop'
-    : cycles.some((c) => !c.changed || !c.scheduled.errors)
-      ? 'baseline'
-      : check <= 0
-        ? 'cost'
-        : enforce <= 0
-          ? 'local'
-          : 'trial'
+  const next = accuracy(cycles) ?? (check <= 0 ? 'cost' : enforce <= 0 ? 'local' : 'trial')
   return { estimates, check, enforce, next } as const
+}
+
+/** Give a decision about correctness even before the buyer supplies any cost data. */
+export function accuracy(cycles: Cycle[]) {
+  if (cycles.some((c) => c.joint.errors)) return 'stop'
+  if (cycles.every((c) => !c.scheduled.errors)) return 'baseline'
+  if (cycles.every((c) => !c.shop.errors)) return 'prorate'
+  if (cycles.some((c) => !c.shop.errors || !c.scheduled.errors)) return 'review'
+  return null
 }

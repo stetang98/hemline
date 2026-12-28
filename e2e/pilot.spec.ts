@@ -24,6 +24,10 @@ for (const width of [320, 390, 768, 1366]) {
       await expect(p.locator('#context')).toContainText('Fictional')
       await expect(p.locator('#protected')).toHaveText('$4.00')
       await expect(p.locator('#budget')).toContainText('Use the local check')
+      await p.locator('[data-mode=partial]').click()
+      await expect(p.locator('#protected')).toHaveText('$14.00')
+      await expect(p.locator('#budget')).toContainText('Adjust by item at the shop')
+      await expect(p.locator('#scores tr').first()).toContainText('10 / 12')
       await p.locator('[data-mode=same]').click()
       await expect(p.locator('#budget')).toContainText('Keep the current process')
       await p.locator('[data-mode=late]').click()
@@ -46,13 +50,11 @@ test('Private evidence needs both cycles and explicit budgets, exports only aggr
   const requests: string[] = []
   p.on('request', (r) => requests.push(r.url()))
   const choose = async (rows: string[]) =>
-    p
-      .locator('#input')
-      .setInputFiles({
-        name: 'fake.csv',
-        mimeType: 'text/csv',
-        buffer: Buffer.from([header, ...rows].join('\n')),
-      })
+    p.locator('#input').setInputFiles({
+      name: 'fake.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from([header, ...rows].join('\n')),
+    })
   const a = '1,HIDDEN,xyz,5.00,12,8,,0,5',
     b = '2,ALIAS,abc,4,12,8,,0,4'
   await p.locator('#upload').click()

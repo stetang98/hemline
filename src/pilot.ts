@@ -2,7 +2,7 @@ import './style.css'
 import './joint/board.css'
 import './match.css'
 import './pilot.css'
-import { audit, decision, header, type Costs, type Cycle } from './cycle'
+import { accuracy, audit, decision, header, type Costs, type Cycle } from './cycle'
 import { hundredths } from './fee-cost'
 import { csv, downloadCSV } from './export'
 
@@ -31,7 +31,7 @@ function sample(mode: string) {
     const order = c === 1 ? 'SET1' : 'SET2'
     for (const [i, fee] of [1, 1, 1, 2, 2, 2].entries()) {
       const last = i === 5
-      const claim = last && mode === 'same' ? '' : 3
+      const claim = last && (mode === 'same' || mode === 'partial') ? '' : 3
       const late = mode === 'late' && c === 2 && last
       rows.push(
         [
@@ -42,7 +42,7 @@ function sample(mode: string) {
           last ? 7 : 30,
           claim,
           last ? (late ? 7 : '') : 4,
-          claim === '' ? fee : 0,
+          mode === 'partial' || claim === '' ? fee : 0,
           last && !late ? fee : 0,
         ].join(','),
       )
@@ -115,6 +115,18 @@ function totals() {
       errors +
       ' final ' +
       (errors === 1 ? 'decision.' : 'decisions.')
+  const policy = accuracy(cycles)
+  if (policy === 'prorate') {
+    const amount = cycles.reduce((n, c) => n + c.scheduled.over + c.scheduled.under, 0)
+    $('context').textContent = (local ? 'Local file' : 'Fictional') + ' · Compared with schedule'
+    $('protected').textContent = usd(amount)
+    $('title').textContent = 'in differences fixed by the shop alone'
+    $('finding').textContent =
+      'Apply the shop’s item adjustments. Both rules match every agreed fee. Warehouse review adds no corrections. Skip escrow.'
+  } else if (policy === 'review') {
+    $('finding').textContent +=
+      ' Review the exceptions manually. The desk did not improve both comparisons in both cycles.'
+  }
   $('inputs').innerHTML =
     '<div class="input-row"><b>Cost per cycle</b><b>First</b><b>Second</b></div>' +
     costFields
@@ -167,7 +179,9 @@ function estimate() {
     const r = decision(cycles, costs)
     const verdict = {
       stop: 'Stop. The joint rule would pay incorrectly.',
-      baseline: 'Keep the current process. No repeat advantage.',
+      baseline: 'Keep the current process. The schedule is correct.',
+      prorate: 'Adjust by item at the shop. Skip escrow.',
+      review: 'Review the exceptions. No repeat advantage.',
       cost: 'Review costs absorb the time saved.',
       local: 'Use the local check. Funding costs extra.',
       trial: 'Test with a budget owner before committing.',
