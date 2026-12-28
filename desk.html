@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f9f9f3" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="A merchant signs once. A buyer pays in test USDC or XLM. Each creator gets an independent payout window, enforced by Stellar."
+    />
+    <meta property="og:title" content="Hemline · Signed payouts on Stellar" />
+    <meta property="og:image" content="https://stetang98.github.io/hemline/desk.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Hemline · Signed orders on Stellar</title>
+    <link rel="icon" href="./icon.svg" />
+    <script type="module" crossorigin src="./assets/desk-BHpngrRB.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/lib-U-K8YppN.js">
+    <link rel="modulepreload" crossorigin href="./assets/money-C2gr7K-D.js">
+    <link rel="modulepreload" crossorigin href="./assets/offers-BRTT_TG9.js">
+    <link rel="stylesheet" crossorigin href="./assets/lib-CFrzM_OJ.css">
+    <link rel="stylesheet" crossorigin href="./assets/desk-hefyRXve.css">
+  </head>
+  <body class="desk">
+    <header>
+      <div class="bar wrap">
+        <a class="brand" href="./desk.html"
+          ><svg width="39" height="33" viewBox="0 0 41 32" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="6.3" d="M3 29 16 3M14 29 27 3M25 29 38 3" /></svg
+          >Hemline</a
+        >
+        <nav aria-label="Workspace">
+          <button class="active" data-cmd="library" aria-current="page">Signed orders</button
+          ><a href="./">Quick checkout</a><a href="./store.html">For stores</a>
+        </nav>
+        <button class="network" data-cmd="wallet" id="connect">Connect wallet</button>
+      </div>
+    </header>
+    <main class="wrap" id="desk"></main>
+    <footer class="wrap">
+      <span>Hemline <i>/</i> Stellar Testnet</span><span id="resources"></span>
+    </footer>
+    <dialog id="sheet" aria-labelledby="heading"></dialog>
+    <div role="status" id="notice"></div>
+    <noscript>Please enable JavaScript to read the signed order.</noscript>
+  </body>
+</html>

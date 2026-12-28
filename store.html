@@ -11,10 +11,11 @@
     <meta name="theme-color" content="#f9f9f3" />
     <title>Hemline · Return window planner</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/store-BE_H-_HW.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/style-DShf0eS8.js">
-    <link rel="stylesheet" crossorigin href="./assets/style-B4lesbrR.css">
-    <link rel="stylesheet" crossorigin href="./assets/store-DzjeFkoz.css">
+    <script type="module" crossorigin src="./assets/store-BF5Vy8se.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/lib-U-K8YppN.js">
+    <link rel="modulepreload" crossorigin href="./assets/export-DynJFS6N.js">
+    <link rel="stylesheet" crossorigin href="./assets/lib-CFrzM_OJ.css">
+    <link rel="stylesheet" crossorigin href="./assets/store-B4c5vR2T.css">
   </head>
   <body class="planner">
     <header>
@@ -25,7 +26,8 @@
           >Hemline</a
         >
         <nav aria-label="Workspace">
-          <a href="./">Checkout</a><a class="active" aria-current="page" href="./store.html">For stores</a
+          <a href="./desk.html">Signed orders</a><a href="./">Checkout</a
+          ><a class="active" aria-current="page" href="./store.html">For stores</a
           ><a href="#methods">Method</a>
         </nav>
         <div class="network"><span class="dot"></span>Local analysis</div>
@@ -75,6 +77,15 @@
           </div>
         </div>
       </section>
+      <div class="capital">
+        <b id="locked"></b> <span id="explanation"></span>
+        <a
+          href="https://github.com/stetang98/hemline/blob/main/docs/merchant-decision.md"
+          target="_blank"
+          rel="noopener"
+          >When is full escrow worth it? ↗</a
+        >
+      </div>
       <section class="table-panel">
         <div class="table-title">
           <div>
@@ -101,6 +112,28 @@
         <div id="pages">
           <button id="prev">← Previous</button><span id="page"></span><button id="next">Next →</button>
         </div>
+      </section>
+      <section class="study" id="holdout">
+        <div class="eyebrow"><i></i>Historical test · UCI Online Retail</div>
+        <h2>What if short windows were longer?</h2>
+        <p>
+          We picked product codes with at least 30 earlier invoices and no matched cancellations. We then
+          applied that rule to later orders from one UK retailer in 2011. Choose a shorter deadline for those
+          products and leave the others at 30 days.
+        </p>
+        <div role="group" aria-label="Short item deadline" id="horizons"></div>
+        <div class="study-stats" aria-live="polite"></div>
+        <p class="study-caveat">
+          Only the 3,720 baskets with both policies and unambiguous links are included. A cancellation match
+          is inferred from accounting records. No match does not prove a purchase was kept. Actual refunds,
+          fees and payouts are unknown.
+        </p>
+        <a
+          href="https://github.com/stetang98/hemline/blob/main/docs/holdout.md"
+          target="_blank"
+          rel="noopener"
+          >See how we separated training and test orders ↗</a
+        >
       </section>
       <section class="cohort">
         <div>
