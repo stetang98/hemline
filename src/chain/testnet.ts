@@ -9,11 +9,28 @@ import {
   type xdr,
 } from '@stellar/stellar-sdk/base'
 import { Api, assembleTransaction, Server } from '@stellar/stellar-sdk/rpc'
-import type { Order, Tx } from '../types.ts'
+import type { Notify, Order, Tx } from '../types.ts'
 import { decodeOrder, orderId } from './codec.ts'
 
 const rpc = new Server('https://soroban-testnet.stellar.org', { timeout: 12_000 })
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// Bound the entire read loop, including slow RPCs. Racing a submission
+// against this timer could leave a payment untracked.
+async function withReadDeadline<T>(
+  expired: Error,
+  run: (wait: <R>(request: Promise<R>) => Promise<R>) => Promise<T>,
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(expired), 12_000)
+  })
+  try {
+    return await run((request) => Promise.race([request, timeout]))
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 function builder(account: Account) {
   return new TransactionBuilder(account, { networkPassphrase: Networks.TESTNET, fee: '10000' }).setTimeout(60)
@@ -28,21 +45,53 @@ export async function airdrop(buyer: string) {
 
 export async function source(key: Keypair) {
   // Friendbot success can precede ingestion by the RPC node.
-  for (let attempt = 0; attempt < 4; attempt++) {
-    if (attempt) await sleep(500 * attempt)
-    const result = await rpc.getAccount(key.publicKey()).catch(() => undefined)
-    if (result) return builder(result)
-  }
-  throw new Error('Could not load the funded Testnet account. Please retry.')
+  const unavailable = new Error('Could not load the funded Testnet account. Please retry.')
+  return withReadDeadline(unavailable, async (wait) => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (attempt) await wait(sleep(500 * attempt))
+      const result = await wait(rpc.getAccount(key.publicKey()).catch(() => undefined))
+      if (result) return builder(result)
+    }
+    throw unavailable
+  })
 }
 
 type Method = 'fund' | 'refund' | 'settle'
+type Settlement = { method: 'settle'; unlock: number; notify?: Notify }
+type Invocation = Method | Settlement | { method: 'fund'; sequence: string }
+const tooEarly = 'Error(Contract, #14)'
 
-async function simulate(tx: Transaction, method: Method | 'get') {
-  const sim = await rpc.simulateTransaction(tx).catch(() => undefined)
+export class CutoffPending extends Error {}
+
+function contractError(sim: Api.SimulateTransactionResponse | undefined) {
+  if (sim && Api.isSimulationError(sim)) return sim.error.match(/Error\(Contract, #\d+\)/)?.[0]
+}
+
+// The browser countdown is an estimate. Only retry an unsigned TooEarly simulation,
+// and only once the network reports a ledger at or beyond this line's cutoff.
+async function retrySettlement(tx: Transaction, { unlock, notify }: Settlement) {
+  notify?.('Waiting for the Testnet ledger to reach the release cutoff…')
+  const pending = new CutoffPending(
+    'Testnet has not confirmed the release cutoff yet. Try again in a few seconds.',
+  )
+  return withReadDeadline(pending, async (wait) => {
+    while (true) {
+      await wait(sleep(1_200))
+      const ledger = await wait(rpc.getLatestLedger().catch(() => undefined))
+      const at = Number(ledger?.headerXdr?.scpValue.closeTime ?? ledger?.closeTime)
+      if (!Number.isSafeInteger(at) || at < unlock) continue
+      const sim = await wait(rpc.simulateTransaction(tx).catch(() => undefined))
+      if (contractError(sim) !== tooEarly) return sim
+    }
+  })
+}
+
+async function simulate(tx: Transaction, method: Method | 'get', settlement?: Settlement) {
+  let sim = await rpc.simulateTransaction(tx).catch(() => undefined)
+  if (settlement && contractError(sim) === tooEarly) sim = await retrySettlement(tx, settlement)
   if (!sim) throw new Error(`Testnet RPC could not simulate ${method}. Please retry.`)
   if (Api.isSimulationError(sim)) {
-    const code = sim.error.match(/Error\(Contract, #\d+\)/)?.[0]
+    const code = contractError(sim)
     const hint = method === 'settle' ? ' Check the ledger cutoff and line status.' : ''
     throw new Error(`Testnet ${method} simulation failed${code ? ' · ' + code : ''}.${hint}`)
   }
@@ -51,10 +100,15 @@ async function simulate(tx: Transaction, method: Method | 'get') {
   return { ...sim, result: sim.result }
 }
 
-export async function invoke(signer: Keypair, contract: string, method: Method, ...args: xdr.ScVal[]) {
-  const operation = new Contract(contract).call(method, ...args)
-  const raw = (await source(signer)).addOperation(operation).build()
-  const simulated = await simulate(raw, method)
+export async function invoke(signer: Keypair, contract: string, call: Invocation, ...args: xdr.ScVal[]) {
+  const options = typeof call === 'string' ? { method: call } : call
+  const operation = new Contract(contract).call(options.method, ...args)
+  // This disposable buyer has no other writer. A second RPC read immediately
+  // after setup can return its pre-setup sequence from a lagging node.
+  const txBuilder =
+    'sequence' in options ? builder(new Account(signer.publicKey(), options.sequence)) : await source(signer)
+  const raw = txBuilder.addOperation(operation).build()
+  const simulated = await simulate(raw, options.method, 'unlock' in options ? options : undefined)
   return submit(assembleTransaction(raw, simulated).build(), signer)
 }
 

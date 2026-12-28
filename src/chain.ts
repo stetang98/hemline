@@ -5,6 +5,7 @@ import {
   airdrop,
   confirm,
   confirmedOrder,
+  CutoffPending,
   getOrder,
   invoke,
   source,
@@ -21,6 +22,17 @@ export async function read(contract: string, id: string): Promise<Order> {
 
 type Kind = 'refund' | 'settle'
 type Action = { kind: Kind; index: number }
+
+// A failing view callback must never interrupt confirmation after submission.
+function progress(notify?: Notify): Notify {
+  return (message) => {
+    try {
+      notify?.(message)
+    } catch {
+      /* display only */
+    }
+  }
+}
 
 function session(receipt: Receipt, seller: Keypair | undefined, keeper: Keypair, notify?: Notify): Session {
   const { contract, id } = receipt
@@ -55,14 +67,15 @@ function session(receipt: Receipt, seller: Keypair | undefined, keeper: Keypair,
     const signer = kind === 'refund' ? seller : keeper
     if (!signer) throw Error('Only the original merchant can refund a line.')
     try {
-      const submission = await invoke(signer, contract, kind, orderId(id), xdr.ScVal.scvU32(index))
+      const call = kind === 'settle' ? { method: kind, unlock: line.unlock, notify } : kind
+      const submission = await invoke(signer, contract, call, orderId(id), xdr.ScVal.scvU32(index))
       pending = { kind, index, submission }
       notify?.('Waiting for ledger confirmation…')
       await refresh()
     } catch (error) {
       // Anyone can settle. If someone won the race, refresh the order without
       // attributing their transaction to this session.
-      if (!pending) {
+      if (!pending && !(error instanceof CutoffPending)) {
         const latest = receipt.actions.at(-1) ?? receipt.funding
         const order = await getOrder(contract, id, latest.ledger).catch(() => undefined)
         if (order?.lines[index]?.status) {
@@ -104,9 +117,10 @@ function session(receipt: Receipt, seller: Keypair | undefined, keeper: Keypair,
 // Anyone may pay the fee for an expired item. There is no merchant key in a shared session.
 export async function join(r: Receipt, notify?: Notify): Promise<Session> {
   const keeper = Keypair.random()
-  notify?.('Funding an independent fee payer on Testnet…')
+  const report = progress(notify)
+  report('Funding an independent fee payer on Testnet…')
   await airdrop(keeper.publicKey())
-  return session(r, undefined, keeper, notify)
+  return session(r, undefined, keeper, report)
 }
 
 function checkout(contract: string, basket: Basket) {
@@ -122,7 +136,7 @@ function checkout(contract: string, basket: Basket) {
     creator: Keypair.random().publicKey(),
   }))
   const encoded = encodeTerms(terms)
-  let setup: Submission | undefined
+  let setup: (Submission & { sequence: string }) | undefined
   let payment: Submission | undefined
 
   return async (notify?: Notify) => {
@@ -134,7 +148,8 @@ function checkout(contract: string, basket: Basket) {
       for (const address of [seller.publicKey(), keeper.publicKey(), ...terms.map((t) => t.creator)]) {
         builder.addOperation(Operation.createAccount({ destination: address, startingBalance: '10' }))
       }
-      setup = await submit(builder.build(), buyer)
+      const tx = builder.build()
+      setup = { ...(await submit(tx, buyer)), sequence: tx.sequence }
     }
     await confirm(setup)
     if (!payment) {
@@ -142,7 +157,7 @@ function checkout(contract: string, basket: Basket) {
       payment = await invoke(
         buyer,
         contract,
-        'fund',
+        { method: 'fund', sequence: setup.sequence },
         orderId(id),
         new Address(dest).toScVal(),
         new Address(buyer.publicKey()).toScVal(),
@@ -184,15 +199,9 @@ export async function start(contract: string, basket: Basket, notify?: Notify): 
   const opening: Opening = openings.get(key) ?? { resume: checkout(contract, basket) }
   if (opening.running) return opening.running
   openings.set(key, opening)
-  // A failing view callback must not interrupt confirmation after a payment.
-  opening.running = opening
-    .resume((message) => {
-      try {
-        notify?.(message)
-      } catch {
-        /* display only */
-      }
-    })
+  // Publish the in-flight promise before the first progress callback can re-enter start().
+  opening.running = Promise.resolve()
+    .then(() => opening.resume(progress(notify)))
     .then(
       (result) => {
         openings.delete(key)
