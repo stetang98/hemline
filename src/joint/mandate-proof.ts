@@ -7,8 +7,9 @@ import type { RecordJoint } from './types.ts'
 export async function verifyMandate(
   contract: string,
   r: RecordJoint,
+  manifest?: string,
 ): Promise<{ ledger: number; fees: string[] }> {
-  const rows = await readJointHistory(contract, r, 'mandate')
+  const rows = await readJointHistory(contract, r, 'mandate', manifest)
   return { ledger: Math.max(...rows.map((row) => row.latestLedger)), fees: rows.map((row) => row.fee) }
 }
 
@@ -17,9 +18,10 @@ export async function checkMandateArchive(
   contract: string,
   r: RecordJoint,
   history: typeof import('../../evidence/history/joint.json'),
+  manifest?: string,
 ): Promise<{ calls: number; transfers: number }> {
   check(r.id === history.id, 'No saved Testnet history for this mandate.')
-  const plan = scenario(contract, r, 'mandate')
+  const plan = scenario(contract, r, 'mandate', manifest)
   check(
     Array.isArray(history.transactions) && history.transactions.length === plan.length,
     'Saved mandate transaction count mismatch.',

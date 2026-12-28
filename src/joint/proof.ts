@@ -46,10 +46,29 @@ function transfer(from: xdr.ScVal, to: xdr.ScVal, value: xdr.ScVal) {
 type Variant = 'joint' | 'mandate'
 
 // Select the required sequence independently of the supplied record and RPC response.
-export function scenario(contract: string, { id, pool, steps }: RecordJoint, variant: Variant = 'joint') {
+export function scenario(
+  contract: string,
+  { id, pool, steps }: RecordJoint,
+  variant: Variant = 'joint',
+  manifest?: string,
+) {
   const key = orderId(id)
   check(StrKey.isValidContract(contract) && contract !== token && contract !== xlm, 'Invalid joint contract.')
   const nominated = variant === 'mandate'
+  let digest: xdr.ScVal | undefined
+  if (manifest !== undefined) {
+    check(
+      nominated &&
+        typeof manifest === 'string' &&
+        /^[0-9a-f]{64}$/.test(manifest) &&
+        manifest !== '0'.repeat(64),
+      'Invalid mandate manifest digest.',
+    )
+    check('manifest' in pool && pool.manifest === manifest, 'Missing or mismatched pool manifest.')
+    digest = xdr.ScVal.scvBytes(manifest)
+  } else {
+    check(!('manifest' in pool), 'Unexpected manifest in a legacy pool.')
+  }
   check(
     Array.isArray(steps) && steps.length === (nominated ? 5 : 4),
     nominated ? 'Expected five mandate transactions.' : 'Expected four joint transactions.',
@@ -98,6 +117,7 @@ export function scenario(contract: string, { id, pool, steps }: RecordJoint, var
     fields: Record<string, xdr.ScVal>,
     payment?: xdr.ContractEvent,
   ) {
+    if (digest && kind !== 'release') args.push(digest)
     const invocation = call(contract, kind, key, ...args)
     // Only funding requires a nested source authorization. Outgoing transfers use the escrow.
     const children = kind === 'reserve' ? [authorize(call(token, 'transfer', store, escrow, total))] : []
@@ -272,8 +292,13 @@ async function lookup(server: Server, expected: Expected) {
   return { ...step, latestLedger, applicationOrder, fee: feeCharged.toString() }
 }
 
-export async function readJointHistory(contract: string, record: RecordJoint, variant: Variant = 'joint') {
-  const plan = scenario(contract, record, variant)
+export async function readJointHistory(
+  contract: string,
+  record: RecordJoint,
+  variant: Variant = 'joint',
+  manifest?: string,
+) {
+  const plan = scenario(contract, record, variant, manifest)
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12_000 })
   check(
     (await server.getNetwork().catch(unavailable)).passphrase === Networks.TESTNET,
