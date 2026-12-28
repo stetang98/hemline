@@ -627,7 +627,12 @@
     font-size: 13px;
   }
   .yes span {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .out {
     font-size: 12px;
@@ -898,5 +903,79 @@
 @media (max-width: 530px) {
   .meter-j section {
     grid-template-columns: 1fr;
+  }
+}
+
+.difflink {
+  font: 650 0.94em var(--sans);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.paired-j {
+  display: grid;
+  grid-template-columns: 1.18fr 1fr auto;
+  gap: 38px;
+  align-items: center;
+  padding: 26px 28px;
+  margin-top: 24px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.paired-j p {
+  font-size: 15px;
+  color: var(--muted);
+}
+.paired-j h2 {
+  font-size: 27px;
+  margin: 8px 0;
+}
+.pair-data > div {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: 15px;
+  gap: 5px;
+}
+.pair-data > div:first-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+.pair-data > div:last-child {
+  background: #eef6d6;
+  border-radius: 10px;
+}
+.pair-data > div > *:nth-child(n + 2) {
+  text-align: right;
+}
+.pair-data span {
+  font-weight: 600;
+}
+.pair-data span ~ b {
+  font: 500 15px var(--mono);
+}
+@media (max-width: 1000px) {
+  .paired-j {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .paired-j button {
+    grid-column: 1/-1;
+    justify-self: start;
+  }
+}
+@media (max-width: 730px) {
+  .paired-j {
+    grid-template-columns: 1fr;
+    padding: 18px;
+  }
+  .pair-data > div {
+    padding: 8px 5px;
+    font-size: 14px;
+  }
+  .paired-j button {
+    justify-self: stretch;
   }
 }

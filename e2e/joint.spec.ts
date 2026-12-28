@@ -19,8 +19,19 @@ for (const width of [320, 390, 1366]) {
     ].entries()) {
       await cmd(page, 's' + i).click()
       await expect(values(page)).toHaveText(row)
+      if (i === 1) {
+        const row6 = page.locator('.matrix tbody tr').last()
+        await expect(row6.getByRole('cell', { name: 'Yes', exact: true })).toHaveCount(1)
+        await expect(row6.getByRole('cell', { name: 'No approval', exact: true })).toHaveCount(1)
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     }
+    await cmd(page, 'compare').click()
+    await expect(page.locator('#pairedProof [role=alert]')).toContainText('unavailable', { timeout: 25000 })
+    await cmd(page, 'compare-local').click()
+    await expect(page.locator('#pairedProof')).toContainText('Local only · 12 calls · 10 transfers')
+    await expect(page.locator('.ok')).toHaveCount(0)
+    await page.keyboard.press('Escape')
     await cmd(page, 'what5').click()
     await expect(page.locator('#what')).toContainText('Creator 0.00')
     await expect(values(page)).toHaveText(['7.00', '2.00', '0.00'])

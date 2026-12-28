@@ -22,6 +22,8 @@ import {
 import { bits, candidates, frames, indices, sum, totals } from './model'
 import type { Pool, RecordJoint, Step } from './types'
 import deployment from './deployment'
+import single from '../../evidence/store-all.json' with { type: 'json' }
+import type { Entry } from '../offers/model'
 import receipt from '../../evidence/joint-order.json' with { type: 'json' }
 
 const record = receipt as RecordJoint
@@ -215,6 +217,29 @@ async function open(target: string) {
   id = target
   replace('?id=' + id)
 }
+async function compareReceipts(live: boolean) {
+  modal(
+    'Same six claims',
+    `<div class="micro">Two recorded orders · Stellar Testnet</div>
+    <p>Both stores funded 9 test USDC for six fees. The first five deadlines were 300 seconds and the last was 45 seconds. Each store claimed all six in time.</p>
+    <p><b>Store alone · Creator received 0</b><br>The store reclaimed fee six in ${link('tx', single.transactions[2].hash, 'ledger ' + single.transactions[2].ledger)} and then reclaimed the other five.</p>
+    <p><b>Joint approval · Creator received 2</b><br>Only five matched. A visitor paid the creator in ${link('tx', record.steps[3].hash, 'ledger ' + record.steps[3].ledger)}.</p>
+    <div id="pairedProof" role="status">${live ? 'Reading both contracts on Testnet…' : 'Checking saved signatures…'}</div>
+    ${live ? btn('compare-local', 'Check both saved receipts') : btn('compare', 'Verify both on Stellar', 'solid')}
+    <p class="fine-j">Different contracts, accounts and execution times. The warehouse is simulated. RPC history can expire.</p>`,
+  )
+  const el = dialog.querySelector<HTMLElement>('#pairedProof')!
+  try {
+    const { compareRuns } = await import('./comparison')
+    const r = await compareRuns(record, single as Entry, live)
+    const count = r.calls + ' calls · ' + r.transfers + ' transfers'
+    el.innerHTML = r.ledgers
+      ? `<div class="ok">${ic('BadgeCheck', 21)} ${count} verified</div><p>Both deployed programs, orders and transfers match Testnet. RPC ledgers ${r.ledgers.join(' and ')}.</p>`
+      : `<p>Local only · ${count} match the saved records. No proof of ledger inclusion, timing or current state.</p>`
+  } catch (e) {
+    el.innerHTML = `<p role="alert">${live ? 'Live verification unavailable.' : 'Local check failed.'} ${safe(warn(e))}</p>`
+  }
+}
 async function proof() {
   modal(
     'Verify the recorded order',
@@ -384,6 +409,7 @@ async function perform(cmd: string) {
     })
   }
   if (cmd === 'terms') return modal('Escrow terms', terms(current(), id || record.id, deployment.contract))
+  if (cmd === 'compare' || cmd === 'compare-local') return compareReceipts(cmd === 'compare')
   if (cmd === 'proof') return proof()
   if (cmd === 'local') {
     const el = dialog.querySelector<HTMLElement>('#saved')!

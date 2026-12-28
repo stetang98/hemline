@@ -29,6 +29,17 @@ Select **Store claims six**, then **Desk confirms five**, then **Creator paid**.
 
 Amounts in test USDC. **Verify on Stellar** or `npm run verify:joint` checks deployed code, current pool, signed calls and transfers against Testnet. **Check saved signatures** or `npm run verify:joint -- --offline` checks [archived records](evidence/history/joint.json) for consistency only. Those files cannot establish inclusion, exact ledger times or current state. RPC history and contract state can expire. [Deployment](evidence/joint-deployment.json) · [Verification code](src/joint/check.ts)
 
+### Would a store signature alone have been enough?
+
+Choose **Compare both orders** or run `npm run verify:comparison`. Two Testnet orders used the same six fee amounts and the same five 300-second windows plus one 45-second window. All six store claims were timely in each order.
+
+| Authorization | Store recovered | Creator received | Left in escrow |
+| --- | ---: | ---: | ---: |
+| [Store alone](evidence/store-all.json) | 9 test USDC | 0 | 0 |
+| [Store and desk](evidence/joint-order.json) | 7 test USDC | 2 test USDC | 0 |
+
+In the single-signature run the store [recovered fee six first](https://stellar.expert/explorer/testnet/tx/531ee6bb0b72267235f4c494bd4a254f653445c276e52e39e59b76d7685f2ac7), five seconds after funding. In the joint run the store claimed all six at +5s. Only the desk’s five matching approvals could return funds. The [comparison](src/joint/comparison.ts) checks 12 calls and 10 transfers across the two deployments. The accounts and execution times differ. The scenario tests enforcement and cannot measure adoption or a real loss prevented. To run new orders, use `npx tsx scripts/six.ts --claim-all` and `npx tsx scripts/joint.ts` with disposable Testnet assets. Both save fresh records under `.tmp/`.
+
 ### Run a new order with separate keys
 
 1. Choose **Run on Testnet**. By default a single tab controls distinct temporary accounts. To reproduce the video, select **Use a separate returns desk**, open the [desk](https://stetang98.github.io/hemline/joint.html?desk=1) in a second browser, create a desk account and paste its public address in the first browser.
@@ -44,7 +55,7 @@ A creator needs to recognize the desk address and trust the warehouse to make it
 
 The [joint contract](joint/src/lib.rs) stores 1–16 fees for one creator, each with a 1-second to 90-day window. Bit zero means line one. Only matching approvals strictly before the ledger cutoff pay the store. A repeated, closed or late line rejects the entire approval batch. At or after cutoff, a caller may release any still-open matured lines to the original creator. The contract takes no share. There is no scheduler or dispute resolver.
 
-The two recorded six-line orders reached the same split. Joint approval used four calls and three transfers for **0.2580991 test XLM**. The earlier store-only execution used eight calls and seven transfers for **0.9536550 test XLM**. The rules, storage and deadlines differ. Setup and exchange are excluded. [Reproduce these two observations](docs/joint-cost.md)
+A separate fee study compared the joint order to an earlier store-only run with just five voluntary voids, a 15-second last window and the same 7/2 split. Joint approval used four calls and three transfers for **0.2580991 test XLM**. The earlier store-only execution used eight calls and seven transfers for **0.9536550 test XLM**. The rules, storage and deadlines differ. Setup and exchange are excluded. [Reproduce these two observations](docs/joint-cost.md)
 
 ## Earlier store-only and full checkout examples
 
@@ -185,7 +196,7 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run build` | Type-check and package the static app in `dist/` |
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
 | `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
-| `npm run proof` | Check the five signed examples and the original native XLM reference using the saved data only |
+| `npm run proof` | Check six signed examples and the original native XLM reference using the saved data only |
 | `LIVE_JOINT=1 npm run e2e` | Three isolated sessions, store claim, wrong-order rejection, shuffled desk file, settlement and store refresh |
 | `LIVE_BATCH=1 npm run e2e` | Run a six-line reserve, match five returns by reference and settle from a second browser |
 | `LIVE_RESERVE=1 npm run e2e` | Run the planner, a store-funded fee reserve, a visitor payout and an independent void |

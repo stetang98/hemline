@@ -29,7 +29,7 @@ export function matrix(p: Pool) {
      const bit = 1 << i
      const status = p.voided & bit ? 1 : p.paid & bit ? 2 : 0
      const mixed = ((p.store_ok ^ p.desk_ok) & bit) !== 0
-     return `<tr class="${mixed ? 'mixed' : ''}"><th scope="row">${String(i + 1).padStart(2, '0')}</th><td>${amount(BigInt(fee))}</td><td>${vote(!!(p.store_ok & bit))}</td><td>${vote(!!(p.desk_ok & bit))}</td><td><span class="out st${status}">${states[status]}</span></td></tr>`
+     return `<tr class="${mixed ? 'mixed' : ''}"><th scope="row">${String(i + 1).padStart(2, '0')}</th><td>${amount(BigInt(fee))}</td><td aria-label="${p.store_ok & bit ? 'Yes' : 'No approval'}">${vote(!!(p.store_ok & bit))}</td><td aria-label="${p.desk_ok & bit ? 'Yes' : 'No approval'}">${vote(!!(p.desk_ok & bit))}</td><td><span class="out st${status}">${states[status]}</span></td></tr>`
    })
    .join('')}</tbody></table></div>`
 }
@@ -70,12 +70,16 @@ export function payoutProof(record: RecordJoint, f: number, p: Pool) {
   return `<div class="intro-j">
  <div><div class="micro"><i></i>Stellar Testnet　/　Recorded order</div>
  <h1>Six returns claimed.<br><em>Five confirmed.</em></h1></div>
- <div class="lead"><p>A store claims all 9 test USDC in creator fees back. Only returns confirmed by both the store and the warehouse count.</p>
+ <div class="lead"><p>The store claimed all 9 USDC in fees. Requiring warehouse approval protected the creator’s last 2. ${btn('compare', 'Compare both orders ↗', 'difflink')}</p>
  <div class="row-actions">${btn('new', 'Run on Testnet ' + ic('ArrowRight', 16), 'solid')}<a href="./joint.mp4" target="_blank" class="play" rel="noopener">▶ Watch demo</a>${btn('proof', 'Verify ↗', 'quiet proof-short')}</div></div></div>
  <div role="group" aria-label="Recorded steps" class="stages">${record.steps.map((s, i) => `<button data-do="s${i}" aria-pressed="${f === i}"><i>${i + 1}</i><span>${names[i]}<small>${i === 0 ? '0s' : '+' + (s.at - p.opened) + 's'}</small></span></button>`).join('')}</div>
  <div class="layout"><section class="decisions"><div class="title-j"><h2>Return approvals</h2>${btn('copy', ic('Link2', 16) + ' Copy link')}</div>
  ${matrix(p)}<div class="after"><span>${linkTx}</span>${btn('terms', 'Signed terms ' + ic('ArrowUpRight', 15))}</div></section>
  ${money(p, words[f], btn('proof', 'Verify on Stellar ' + ic('ShieldCheck', 18), 'bright'))}</div>
+ <section class="paired-j" aria-label="Same six claims on Testnet">
+ <div><div class="micro">Two Testnet orders · Final results</div><h2>Same claims. Who got paid?</h2><p>In both runs, the store claimed every fee before its deadline. Only one contract required the desk to agree.</p></div>
+ <div class="pair-data"><div><b>Test USDC</b><b>Store</b><b>Creator</b></div><div><span>Store alone</span><b>9.00</b><b>0.00</b></div><div><span>Joint approval</span><b>7.00</b><b>2.00</b></div></div>
+ ${btn('compare', 'Verify both orders', 'solid')}</section>
  <div class="lower"><section><div class="micro">Try a different outcome</div><h2>What if the desk agrees?</h2>
  <p>Keep all six store approvals. Change what the desk received before the deadlines and see the final split.</p>
  <div class="chips" role="group" aria-label="Desk confirmations"></div><div id="what" aria-live="polite"></div>
@@ -83,10 +87,10 @@ export function payoutProof(record: RecordJoint, f: number, p: Pool) {
  <section><div class="micro">Where trust remains</div><h2>Two accounts, two decisions.</h2>
  <p>The contract checks different signers. It cannot inspect the parcel or prove who controls either key. An unavailable desk means an unconfirmed fee can go to the creator.</p>
  <p>Product values are illustrative. Customer refunds stay in the original store. No warehouse or merchant integration.</p>
- <a href="./desk.html?case=six">Compare the store-only flow ↗</a>
+ <a href="./desk.html?case=six">Earlier example · five voluntary voids ↗</a>
  </section></div>
- <div class="meter-j"><div><div class="micro">Two recorded runs · Testnet</div><h2>What did settlement cost?</h2>
- <p>Both runs returned 7 to the store and paid 2 to the creator. Joint approval batches the returns. The rules, deadlines and storage differ. Totals exclude setup and exchange.</p>
+ <div class="meter-j"><div><div class="micro">Earlier cost study · Testnet</div><h2>What did settlement cost?</h2>
+ <p>This study compares the joint order with a different store-only order. The store voluntarily voided five fees, leaving the same 7/2 split. Deadlines and storage differ. Setup and exchange excluded.</p>
  <a href="https://github.com/stetang98/hemline/blob/main/docs/joint-cost.md" target="_blank" rel="noopener">Inspect network charges ↗</a></div>
  <section><div><b>Joint approval</b><strong>${amount(BigInt(comparison.joint.total))} test XLM</strong><span>4 calls · 3 transfers</span></div>
  <div><b>Store only</b><strong>${amount(BigInt(comparison.storeOnly.total))} test XLM</strong><span>8 calls · 7 transfers</span></div></section></div>`
