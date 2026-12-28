@@ -18,6 +18,7 @@ const START: u64 = 1_800_000_000;
 const UNIT: i128 = 10_000_000;
 const INITIAL: i128 = 500 * UNIT;
 const TOTAL: i128 = 120 * UNIT;
+const ELEVEN_DAYS: u32 = 11 * 86_400;
 
 fn testnet() -> Env {
     let env = Env::new_with_config(EnvTestConfig {
@@ -470,6 +471,105 @@ fn close_mixed_cart(c: Cart) {
     assert_eq!(final_order.lines.get(0).unwrap().status, REFUNDED);
     assert_eq!(final_order.lines.get(1), order.lines.get(1));
     assert_eq!(c.balances(), [-48 * UNIT, 432_000_000, 0, 48_000_000, 0]);
+}
+
+fn funded_tee() -> Cart {
+    let c = Cart::with_asset(testnet(), xdr::Asset::CreditAlphanum4(usdc()));
+    c.quote(&vec![
+        &c.env,
+        Term {
+            creator: c.tote.clone(),
+            gross: 40 * UNIT,
+            bps: 1000,
+            window: ELEVEN_DAYS,
+        },
+    ]);
+    c.pay();
+    assert_eq!(c.balances(), [-40 * UNIT, 0, 0, 0, 40 * UNIT]);
+    c
+}
+
+#[test]
+fn full_tee_refund_on_day_ten_and_through_the_last_second() {
+    for elapsed in [10 * 86_400, 950_400 - 1] {
+        let c = funded_tee();
+        let client = c.client();
+        c.env.ledger().set_timestamp(START + elapsed);
+        rejects!(client.try_settle(&ID, &0), TooEarly);
+        client.mock_all_auths().refund(&ID, &0);
+        assert_eq!(client.get(&ID).lines.get(0).unwrap().status, REFUNDED);
+        assert_eq!(c.balances(), [0; 5]);
+    }
+}
+
+#[test]
+fn exactly_eleven_days_after_funding_only_settlement_is_allowed() {
+    let c = funded_tee();
+    let client = c.client();
+    let cutoff = START + 950_400;
+    assert_eq!(client.get(&ID).lines.get(0).unwrap().unlock, cutoff);
+    c.env.ledger().set_timestamp(cutoff);
+    rejects!(client.mock_all_auths().try_refund(&ID, &0), TooLate);
+    assert_eq!(c.balances(), [-40 * UNIT, 0, 0, 0, 40 * UNIT]);
+    c.env.set_auths(&[]);
+    client.settle(&ID, &0);
+    assert_eq!(client.get(&ID).lines.get(0).unwrap().status, PAID);
+    assert_eq!(c.balances(), [-40 * UNIT, 36 * UNIT, 4 * UNIT, 0, 0]);
+}
+
+#[test]
+fn seller_funded_usdc_commissions_pay_only_the_creator_or_return_to_the_seller() {
+    const TOTE: i128 = 108_000_000;
+    const CAP: i128 = 48_000_000;
+    const FEES: i128 = TOTE + CAP;
+    let c = Cart::with_asset(testnet(), xdr::Asset::CreditAlphanum4(usdc()));
+    let client = c.client();
+    let fee = |creator: &Address, gross, window| Term {
+        creator: creator.clone(),
+        gross,
+        bps: 10_000,
+        window,
+    };
+    c.quote(&vec![
+        &c.env,
+        fee(&c.tote, TOTE, 30 * 86_400),
+        fee(&c.cap, CAP, ELEVEN_DAYS),
+    ]);
+    client.mock_all_auths().fund(&ID, &c.dest, &c.seller);
+    let order = client.get(&ID);
+    assert_eq!(order.buyer, c.seller);
+    assert_eq!(order.seller, c.seller);
+    assert_eq!(c.balances(), [0, -FEES, 0, 0, FEES]);
+
+    c.env.ledger().set_timestamp(START + 950_400);
+    c.env.set_auths(&[]);
+    client.settle(&ID, &1);
+    c.event(Settled {
+        id: ID,
+        index: 1,
+        seller: c.seller.clone(),
+        seller_amount: 0,
+        creator: c.cap.clone(),
+        creator_amount: CAP,
+    });
+    assert_eq!(c.balances(), [0, -FEES, 0, CAP, TOTE]);
+    rejects!(client.try_settle(&ID, &1), Closed);
+    assert_eq!(c.balances(), [0, -FEES, 0, CAP, TOTE]);
+
+    c.env.ledger().set_timestamp(START + 12 * 86_400);
+    client.mock_all_auths().refund(&ID, &0);
+    c.event(Refunded {
+        id: ID,
+        index: 0,
+        buyer: c.seller.clone(),
+        gross: TOTE,
+    });
+    assert_eq!(c.balances(), [0, -CAP, 0, CAP, 0]);
+    rejects!(client.try_refund(&ID, &0), Closed);
+    assert_eq!(c.balances(), [0, -CAP, 0, CAP, 0]);
+    let lines = client.get(&ID).lines;
+    assert_eq!(lines.get(0).unwrap().status, REFUNDED);
+    assert_eq!(lines.get(1).unwrap().status, PAID);
 }
 
 #[test]
