@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#f8f8f1" />
     <meta
       name="description"
-      content="Try a creator checkout on Stellar Testnet. Return one item, settle the other and audit every stroop on a single receipt."
+      content="Split a single XLM payment into independent Soroban escrows. Replay an item refund, a permissionless payout and four native transfers on Stellar Testnet."
     />
-    <meta property="og:title" content="Hemline · Creator payouts on Stellar" />
+    <meta property="og:title" content="Hemline · Programmable escrow on Stellar" />
     <meta
       property="og:description"
       content="Return the tote. Pay the cap’s creator. One checkout with a separate return window for every item."
@@ -16,10 +16,12 @@
     <meta property="og:image" content="https://stetang98.github.io/hemline/cover.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@Stetang3438" />
-    <title>Hemline — Return-aware creator payouts</title>
+    <title>Hemline — Programmable escrow on Stellar</title>
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <script type="module" crossorigin src="./assets/index-BGswRyFk.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-B_R9yyLu.css">
+    <script type="module" crossorigin src="./assets/main-DdtlCim8.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/style-DShf0eS8.js">
+    <link rel="stylesheet" crossorigin href="./assets/style-B4lesbrR.css">
+    <link rel="stylesheet" crossorigin href="./assets/main-CTiMG3Zf.css">
   </head>
   <body>
     <header>
@@ -31,9 +33,11 @@
         >
         <nav aria-label="Workspace">
           <button data-do="home">Checkout</button><button data-do="receipts">Receipts</button
-          ><button data-do="guide">How it works</button>
+          ><a href="./store.html" id="merchant">For stores</a><button data-do="guide">How it works</button>
         </nav>
-        <div class="network"><span class="dot"></span>Stellar Testnet</div>
+        <button type="button" data-do="contract" class="network">
+          <span class="dot"></span>Verify contract <span aria-hidden="true">↗</span>
+        </button>
       </div>
     </header>
     <main id="app" class="wrap" aria-live="off"></main>
