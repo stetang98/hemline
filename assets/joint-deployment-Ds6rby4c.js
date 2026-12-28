@@ -1,0 +1,1 @@
+const o="TESTNET";const c="CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",e="CCQUQZKOEZS2HA56RNKPITSJ5PLRJF3S6RSWNMXZQ7A5P7OLLFRGHC3Q",t="0ab0c9ada1b733a26ef7b0f4cf4c88ebdf90ba32bbe19dbc1deecf8309fa068d",n={ledger:6484831},s={network:o,protocolVersion:30,token:c,contract:e,wasmSha256:t,deploy:n};export{s as d};
