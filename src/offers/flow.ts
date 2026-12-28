@@ -93,6 +93,18 @@ export async function act(
   const { currency, id } = e
   const contract = offers[currency].contract
   if (action === 'pay') {
+    const checkQuote = async () => {
+      const q = await readQuote(contract, id)
+      verifyTerms(e.quote.terms, q.terms)
+      if (
+        q.seller !== e.quote.seller ||
+        q.expires !== e.quote.expires ||
+        q.funded ||
+        Date.now() >= q.expires * 1000
+      )
+        throw Error('This offer changed, expired or has been paid. Refresh this order.')
+    }
+    await Promise.all([attest(currency), checkQuote()])
     const buyer = wallet ?? (await demoBuyer(e, progress))
     if (wallet) {
       const funds = await balances(wallet.address)
@@ -101,10 +113,7 @@ export async function act(
         throw Error('Insufficient Testnet ' + currency + '. Fund the wallet and check the trustline.')
     }
     progress('Comparing the approved amounts, deadlines and recipients…')
-    const [, q] = await Promise.all([attest(currency), readQuote(contract, id)])
-    verifyTerms(e.quote.terms, q.terms)
-    if (q.seller !== e.quote.seller || q.expires !== e.quote.expires || q.funded)
-      throw Error('The offer changed or has been paid. Refresh this order.')
+    await checkQuote()
     progress(wallet ? 'Approve the payment in your Testnet wallet…' : 'The buyer is signing one payment…')
     return fund(buyer, contract, id)
   }
@@ -120,5 +129,16 @@ export async function act(
     await provision(signer)
   }
   progress('Calling settle with the signed recipients…')
-  return settle(signer, contract, id, index)
+  try {
+    return await settle(signer, contract, id, index)
+  } catch (error) {
+    // Only retry an unsigned simulation at the boundary between two ledgers.
+    if (!(
+      error instanceof Error && error.message.includes('settle simulation failed · Error(Contract, #14)')
+    ))
+      throw error
+    progress('Waiting for the next ledger to pass the cutoff…')
+    await new Promise((resolve) => setTimeout(resolve, 6000))
+    return settle(signer, contract, id, index)
+  }
 }

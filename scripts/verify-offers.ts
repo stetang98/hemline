@@ -11,6 +11,16 @@ for (const snapshot of [usdc, xlm] as Entry[]) {
   const { currency, id, transactions } = checkEntry(snapshot)
   const { contract } = offers[currency]
   console.log(currency, id, contract)
+  if (process.argv.includes('--offline')) {
+    const { checkSignedArchive } = await import('../src/offers/archive.ts')
+    const result = await checkSignedArchive(snapshot)
+    assert.deepEqual(result, { calls: 4, transfers: 4 })
+    console.log(
+      'Saved signed files consistent. No proof of inclusion, execution, close times or current state.',
+      result,
+    )
+    continue
+  }
   const code = await attest(currency)
   console.log('Wasm matches', code.sha256, 'Ledger', code.ledger)
   const fresh = await load(currency, id, transactions)

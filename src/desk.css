@@ -584,3 +584,34 @@
     width: 27px;
   }
 }
+
+.desk .lookup {
+  margin: 10vh auto;
+  max-width: 35rem;
+  overflow-wrap: anywhere;
+  padding-bottom: 2rem;
+}
+.desk .lookup h1 {
+  font-size: clamp(32px, 5vw, 55px);
+  margin: 18px 0;
+}
+.desk .lookup .deal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+.desk .identities {
+  margin: 16px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.desk .identities summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.desk .identities a {
+  display: block;
+  font: 13px/1.55 Plex;
+  overflow-wrap: anywhere;
+}

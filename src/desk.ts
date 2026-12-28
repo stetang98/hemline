@@ -30,6 +30,7 @@ let wallet: Signer | undefined, flow: typeof import('./offers/flow') | undefined
 let entry = samples.USDC,
   stage = 2,
   working = false,
+  opening = false,
   message = '',
   toast = 0
 const owned = () => wallet?.address === entry.quote.seller || !!flow?.hasSeller(entry)
@@ -42,7 +43,7 @@ const url = () =>
   entry.currency +
   '&id=' +
   entry.id +
-  (isSample() ? '&step=' + stage : '')
+  (isSample() ? '&step=' + stage : '&live=1')
 const asAsset = (val: unknown): Currency => {
   if (val !== 'USDC' && val !== 'XLM') throw Error('Select USDC or XLM.')
   return val
@@ -62,11 +63,16 @@ function notify(s: string) {
 function paint() {
   $('#connect').innerHTML =
     ic('LockKeyhole', 15) + ' ' + (wallet ? short(wallet.address, 4) : 'Connect wallet')
-  app.innerHTML = scene(entry, stage, owned(), !!wallet)
+  if (opening) {
+    app.innerHTML = `<section class="lookup" role="${working ? 'status' : 'alert'}"><div class="eyebrow">Stellar Testnet</div>
+    <h1>${working ? 'Reading order…' : 'Order unavailable'}</h1>
+    <p>${safe(message)}</p>
+    ${working ? '' : '<div class="deal-actions">' + button('retry-link', 'Retry', 'primary') + button('library', 'Find an order') + button('sample-USDC', 'Open USDC replay') + '</div>'}</section>`
+  } else app.innerHTML = scene(entry, stage, owned(), !!wallet)
   document.querySelectorAll<HTMLAnchorElement>('header a').forEach((a) => {
     a.target = flow?.hasKeys() ? '_blank' : '_self'
   })
-  if (message) {
+  if (message && !opening) {
     const el = document.createElement('div')
     el.className = working ? 'busy' : 'warning'
     el.setAttribute('role', working ? 'status' : 'alert')
@@ -76,10 +82,11 @@ function paint() {
     if (!working) el.insertAdjacentHTML('beforeend', button('dismiss', 'Dismiss', 'textlink'))
   }
   document.querySelectorAll<HTMLButtonElement>('body > :is(main,header) button').forEach((b) => {
-    b.disabled = working
+    b.disabled = working || (opening && b.id === 'connect')
   })
 }
 function show(e: Entry, next = -1) {
+  opening = false
   entry = e
   stage = next
   message = ''
@@ -91,11 +98,14 @@ function show(e: Entry, next = -1) {
 function progress(s: string) {
   message = s
   paint()
+  app.querySelector('.busy')?.scrollIntoView({ block: 'nearest' })
 }
 function report(error: unknown) {
   const msg = error instanceof Error ? error.message : 'Stellar Testnet is unavailable. Please retry.'
-  if (sheet.open) $('#feedback').textContent = msg
-  else message = msg
+  if (sheet.open) {
+    $('#feedback').textContent = msg
+    $('#feedback').scrollIntoView({ block: 'nearest' })
+  } else message = msg
 }
 async function task(fn: () => Promise<void>) {
   if (working) return
@@ -111,6 +121,7 @@ async function task(fn: () => Promise<void>) {
   } finally {
     working = false
     paint()
+    if (message) app.querySelector('.warning')?.scrollIntoView({ block: 'nearest' })
   }
 }
 function sample(c: Currency, step = 2) {
@@ -167,6 +178,7 @@ function proof(check = false) {
     `<p class="small">Stellar Testnet · #${e.id}</p>
  <div id="verified" role="status">${button('verify', ic('ShieldCheck', 17) + ' Verify on Stellar', 'primary')}</div>
  <p class="small">Reads the final available state, even when viewing an earlier step. No signing or payment.</p>
+ ${isSample() ? '<div id="archive" role="status">' + button('archive', 'Check saved transaction files', 'minor') + '</div><p class="small">Local consistency only. Saved records cannot prove ledger inclusion, execution, exact close times or current state.</p>' : ''}
  <div class="address"><span>Contract</span>${external('contract', meta.contract)}</div>
  <div class="address"><span>Asset</span>${external('contract', meta.token, e.currency)}</div>
  <div class="address"><span>Store</span>${external('account', e.quote.seller)}</div>
@@ -177,6 +189,18 @@ function proof(check = false) {
  <p class="small">Saved examples remain replayable when RPC history expires. Live checks require retained records. Never send funds directly to the contract.</p>`,
   )
   if (check) void verify(e, $('#verified'))
+}
+async function saved(e: Entry, el: HTMLElement) {
+  el.textContent = 'Checking saved signatures and events…'
+  try {
+    const { checkSignedArchive } = await import('./offers/archive')
+    const { calls, transfers } = await checkSignedArchive(e)
+    el.innerHTML = `<b>Saved files consistent</b><p class="small">${calls} signed calls · ${transfers} recorded transfers · local check only</p>`
+  } catch {
+    el.innerHTML =
+      '<p role="alert">Saved files unavailable or inconsistent.</p>' +
+      button('archive', 'Retry local check', 'minor')
+  }
 }
 async function verify(e: Entry, el: HTMLElement) {
   el.innerHTML = `<div class="busy">${ic('LoaderCircle', 16)} Checking deployed code…</div>`
@@ -190,7 +214,13 @@ async function verify(e: Entry, el: HTMLElement) {
     if (e.transactions.length !== expectedTx(e))
       throw Error('Incomplete transaction history. Try Refresh or use a new order.')
     const { verifyTrail } = await import('./offers/trail')
-    const { rows, ledger } = await verifyTrail(offers[e.currency].contract, e.id, e.currency, e.transactions)
+    const { rows, ledger } = await verifyTrail(
+      offers[e.currency].contract,
+      e.id,
+      e.currency,
+      e.transactions,
+      e,
+    )
     const payments = rows.flatMap((r) => r.transfers)
     const names = {
       quote: 'Store signs',
@@ -297,6 +327,7 @@ function command(cmd: string, b: HTMLElement) {
     paint()
     return
   }
+  if (cmd === 'retry-link') return init()
   if (cmd === 'wallet') return walletPanel()
   if (cmd === 'connect' || cmd === 'trust')
     return void task(async () => {
@@ -326,6 +357,7 @@ function command(cmd: string, b: HTMLElement) {
  <h3>3 · Creator or visitor</h3><p>Open the link and refresh. Once an item expires anyone can call Release. The store and creator receive their fixed shares together.</p>
  <p class="small">A single tab can simulate different accounts. For a separate buyer, copy the link before payment. The first buyer to accept a quote funds it. Refunds require the original seller key, which demo mode loses on reload. Testnet only.</p>`,
     )
+  if (cmd === 'archive' && isSample()) return void saved(entry, $('#archive'))
   if (cmd === 'terms') return modal('Signed terms', termsPanel(entry))
   if (cmd === 'detail' || cmd === 'verify') return proof(cmd === 'verify')
   if (cmd === 'copy') {
@@ -374,7 +406,7 @@ document.addEventListener('click', (event) => {
   if (el && !working) command(el.dataset.cmd!, el)
 })
 setInterval(() => {
-  if (isSample() || working || message) return
+  if (opening || isSample() || working || message) return
   for (const node of app.querySelectorAll<HTMLElement>('[data-clock]')) {
     const secs = Number(node.dataset.clock) - Math.floor(Date.now() / 1000)
     if (secs <= 0) {
@@ -386,18 +418,24 @@ setInterval(() => {
   if (!entry.order && entry.quote.expires <= Date.now() / 1000 && !app.innerText.includes('Quote expired'))
     paint()
 }, 500)
-$('#resources').innerHTML = ext('./demo.mp4', 'Quick checkout video') + ext(repo, 'GitHub')
+$('#resources').innerHTML = ext('./signed.mp4', 'Watch 44s demo') + ext(repo, 'GitHub')
 function init() {
+  opening = true
+  message = ''
   const params = new URL(location.href).searchParams
   try {
     const c = asAsset(params.get('asset') ?? 'USDC')
     const id = params.has('id') ? parseId(params.get('id')) : samples[c].id
-    if (id === samples[c].id) {
+    if (id === samples[c].id && !params.has('live') && (!params.has('id') || params.has('step'))) {
+      opening = false
       const step = params.get('step')
       if (step !== null && /^[0-3]$/.test(step)) stage = Number(step)
       entry = samples[c]
       paint()
-    } else void task(() => refresh({ id, currency: c, transactions: [] }))
+    } else
+      void task(() =>
+        refresh({ id, currency: c, transactions: id === samples[c].id ? samples[c].transactions : [] }),
+      )
   } catch (error) {
     report(error)
     paint()

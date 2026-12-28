@@ -191,6 +191,7 @@ export function termsPanel(e: Entry) {
   return `<p class="lede">The buyer can accept these terms once. No price or destination can change.</p>
  <p>Store · ${external('account', e.quote.seller)}<br>Payment cutoff · ${human(e.quote.expires)}<br>Asset · ${external('contract', meta.token, 'Testnet ' + e.currency)}</p>
  ${e.quote.terms.map((t, i) => `<h3>${name(i)} · ${amount(BigInt(t.gross))} ${e.currency}</h3><p>Creator · ${external('account', t.creator)}<br>If released, creator receives ${amount(fee(t))} (${t.bps / 100}%) · Store receives ${net(t)}<br>Refund window · ${clock(t.window)} after payment${e.order ? '<br>Cutoff · ' + human(e.order.lines[i].unlock) : ''}</p>`).join('')}
+ <details class="identities"><summary>Full recipient addresses</summary><p>Store ${external('account', e.quote.seller, e.quote.seller)}</p>${e.quote.terms.map((t, i) => `<p>${name(i)} creator ${external('account', t.creator, t.creator)}</p>`).join('')}</details>
  <p class="fine">Product labels are illustrative. The contract stores amounts, recipients, rates and times. Only the store can refund whole items. No delivery oracle or dispute service.</p>`
 }
 export function composer(c: Currency, wallet?: string) {

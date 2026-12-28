@@ -11,6 +11,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "tsx --test tests/*.test.ts",
+    "verify:offers": "tsx scripts/verify-offers.ts",
+    "witness": "tsx scripts/witness.ts",
     "verify": "tsx scripts/verify.ts",
     "rehearse": "tsx scripts/rehearse.ts",
     "deploy:testnet": "tsx scripts/deploy.ts",

@@ -7,7 +7,13 @@ export default defineConfig({
       name: 'demo-media',
       configureServer(server) {
         server.middlewares.use((req, _, next) => {
-          if (req.url === '/demo.mp4' || req.url === '/cover.png') req.url = '/docs' + req.url
+          if (
+            req.url === '/demo.mp4' ||
+            req.url === '/signed.mp4' ||
+            req.url === '/desk.png' ||
+            req.url === '/cover.png'
+          )
+            req.url = '/docs' + req.url
           next()
         })
       },
@@ -23,7 +29,7 @@ export default defineConfig({
         },
       },
       generateBundle() {
-        for (const fileName of ['cover.png', 'demo.mp4']) {
+        for (const fileName of ['cover.png', 'desk.png', 'demo.mp4', 'signed.mp4']) {
           this.emitFile({ type: 'asset', fileName, source: readFileSync('docs/' + fileName) })
         }
       },

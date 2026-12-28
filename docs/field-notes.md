@@ -1,6 +1,6 @@
 # Who waits when a shopper returns one item?
 
-**The first customer to test is a small creator storefront with several partners and different return policies.** Think of a maker selling made-to-order and returnable goods together. The store knows who referred each item. What it needs to show each creator is which sale became final, when, and for how much.
+**Our first pilot candidate is a creator marketplace already holding full buyer payments for one store per basket.** Think of a maker selling made-to-order and returnable goods together. The store knows who referred each item. If its only concern is affiliate accounting, a [fee-only reserve](merchant-decision.md) ties up much less cash. What it needs to show each creator is which sale became final, when, and for how much.
 
 ## What established programs document
 

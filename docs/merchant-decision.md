@@ -1,21 +1,27 @@
-# Merchant decision
+# When should a marketplace use item escrow?
 
-**No-go.** A normal affiliate ledger beats full-price escrow on the six published rows in `src/orders.csv`.
+**Start with a marketplace that already holds gross payments for one store at a time.** If the platform reserves the whole basket until the longest return window closes, one short-window item can strand proceeds for both a creator and the store. Hemline lets either party or a third party release that item independently.
 
-`compare` in `src/policy.ts` uses `floor(cents × basis points / 10,000)`. Three carts total $342.00 gross and $45.40 of fees. Baseline is the longest window on the order (30, 30, and 14 days). Deadline is `min(baseline, max(floor, item window))`. Whole-cart uses the baseline and matches a 30-day floor here. Lines with no refund are $230.00 gross and $30.60 of fees, so the merchant remainder is $199.40. Only the cap ($48.00, 7 days, fee $4.80) and the pin ($30.00, 3 days, fee $3.00) can move early. A day-12 refund of $72.00 fits every schedule. A day-10 refund of $40.00 does not.
+**Keep a fee-only reserve for ordinary affiliate accounting.** It ties up much less capital. It also leaves the store to fund the rest of a refund and relies on the operator to pay commissions. The extra cost of a funded on-chain refund makes sense only if a marketplace needs that reserve and independent execution.
 
-Weighted days divide fee-dollar-days by all $30.60 of kept fees. Gross locked dollar-days run to the refund day when that refund is strictly before the deadline, and to the deadline otherwise.
+## A decision on six fictional lines
 
-| Schedule | Fees forward | Days | Fee-dollar-days | Gross dollar-days | Refund after release |
+The [sample](../src/orders.csv) has three carts worth $342.00, with $45.40 of potential fees. The longest return windows are 30, 30 and 14 days respectively. The buyer returns a $72 tote on day 12 and a $40 tee on day 10. The remaining items total $230, including $30.60 in creator fees. Only the cap and pin can move earlier.
+
+| Schedule | Kept fees eligible sooner | Weighted days gained | Gross dollar-days held | Fee-only dollar-days held | Refund arriving after release |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Item terms | $7.80 | 4.7 | $143.40 | $4,850.00 | $40.00 gross, $4.00 fee |
-| 11-day floor | $7.80 | 3.3 | $100.20 | $5,402.00 | none |
-| Whole cart | $0.00 | 0.0 | $0.00 | $6,404.00 | none |
+| Whole cart | $0 | 0 | 6,404 | 847.60 | None |
+| Item windows | $7.80 | 4.7 | 4,850 | 692.20 | $40 tee, including $4 creator fee |
+| Item windows with 11-day minimum | $7.80 | 3.3 | 5,402 | 747.40 | None |
 
-Quotients are 14,340/3,060 and 10,020/3,060. Average gross lock is 14.18, 15.80, and 18.73 days. Item terms free $1,554.00 of gross dollar-days versus the cart. The 11-day floor keeps $1,002.00 of that and $100.20 of fee-dollar-days, with the tee still escrowed on day 10. Cutting the cap from 11 to 7 days and the pin from 11 to 3 saves $552.00 more gross dollar-days and $43.20 of fee-dollar-days. Fee columns match `compare` at floors 0, 11, and 30. A second integer pass matched them. Gross dollar-days use those deadlines on full price.
+Try [For stores](https://stetang98.github.io/hemline/store.html). Select **Set minimum to 11 days**. This keeps the tee refundable on day 10 and frees 1,002 gross dollar-days compared with the whole-cart policy. The 11-day choice comes from these six rows. It illustrates the decision and cannot predict the next return.
 
-**Hypothetical.** The rows are the bundled sample, not a store extract and not a payout. Eligible means a caller may settle. Dollar-days are not interest. Cost of capital, retention, support, price, and adoption are absent.
+- The [planner](../src/policy.ts) rounds each commission down to whole cents. For each item it takes the greater of its window and the selected minimum, capped at the longest window in that basket.
+- A dollar-day is one dollar reserved for one day. Multiply each amount by the earlier of its refund day and deadline. The table assumes immediate settlement at eligibility. Fee-only dollar-days use the same calculation on just the commission. These figures measure capital tied up.
+- The two accelerated fees gain 23 and 11 days on the default schedule. The weighted gain is `(4.80 × 23 + 3 × 11) / 30.60`. With the minimum, it is `(4.80 × 19 + 3 × 3) / 30.60`. Only fees on kept items enter this average.
 
-**Seller-only refunds.** Only the merchant can refund a full line, and only before the deadline. Anyone may then settle the fixed split. There is no dispute and no clawback. Item terms can pay the $4.00 tee fee before day 10. Returning $40.00 then uses merchant cash, and the creator keeps the fee. A refusal leaves no on-chain refund. The other two schedules still escrow that $40.00 on day 10. A lost merchant key ends the same way.
+## What would change the decision?
 
-**Decision.** Do not replace the affiliate ledger. A fee-only reserve for the same days locks $692.20, $747.40, and $847.60 dollar-days and leaves the remainder liquid ($4,157.80, $4,654.60, and $5,556.40). The table’s prize is $143.40 of fee-dollar-days on $7.80 of fees. A SKU-level commission tool already targets that and does not hold the $199.40 remainder. The 11-day floor beats whole-cart and still loses to the fee-only reserve. Item terms are worse: $43.20 of extra fee-dollar-days against an unfunded $40.00 return. Reopen only if a consenting merchant replays its own anonymized orders and accepts seller-funded late refunds in writing. Adoption is not guaranteed.
+Only the store can authorize a refund, and it must do so strictly before the item cutoff. A store that approves the tee return on day 10 after a day-7 payout must fund it outside the contract. There is no creator clawback. A lost store key or a refusal to approve a return leaves the buyer without an on-chain refund.
+
+Before considering a pilot, replay an existing marketplace’s anonymized history, freeze the policy and evaluate later orders. Measure gross exposure, fee-weighted days saved, late refund value and time between eligibility and settlement. Reject the policy if the savings do not justify the late refunds or the operator cannot fund them. The [historical holdout](holdout.md) illustrates the risk using inferred cancellations. No merchant has piloted the product.
