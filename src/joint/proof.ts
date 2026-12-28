@@ -41,7 +41,7 @@ function transfer(from: xdr.ScVal, to: xdr.ScVal, value: xdr.ScVal) {
 }
 
 // Fix the entire sample independently of the RPC response, including the one-sided sixth vote.
-function scenario(contract: string, { id, pool, steps }: RecordJoint) {
+export function scenario(contract: string, { id, pool, steps }: RecordJoint) {
   const key = orderId(id)
   check(StrKey.isValidContract(contract) && contract !== token, 'Invalid joint contract.')
   check(Array.isArray(steps) && steps.length === 4, 'Expected four joint transactions.')
@@ -146,8 +146,38 @@ function unavailable(): never {
   throw new Error('Testnet RPC unavailable. Please retry.')
 }
 
-async function lookup(server: Server, expected: ReturnType<typeof scenario>[number]) {
+type Expected = ReturnType<typeof scenario>[number]
+
+// Both live RPC and saved XDR must satisfy the same signed calls and ordered event commitments.
+export function checkJointStep(
+  expected: Expected,
+  envelope: xdr.TransactionEnvelope,
+  result: xdr.OperationResult,
+  actual: xdr.ContractEvent[],
+) {
   const { tx, kind, source, invocation, root, events } = expected
+  const step = checkStep(tx, envelope, result, actual)
+  check(step.source === source, 'Incorrect joint ' + kind + ' source.')
+  checkSignature(step)
+  check(step.call.equals(invocation), 'Incorrect joint ' + kind + ' invocation or arguments.')
+  const { auth } = step
+  check(
+    root
+      ? auth.length === 1 &&
+          auth[0].credentials.type === 'sorobanCredentialsSourceAccount' &&
+          auth[0].rootInvocation.equals(root)
+      : auth.length === 0,
+    'Incorrect joint ' + kind + ' authorization.',
+  )
+  check(
+    actual.length === events.length && events.every((e, i) => e.equals(actual[i])),
+    'Incorrect USDC transfer or joint ' + kind + ' event history.',
+  )
+  return step
+}
+
+async function lookup(server: Server, expected: Expected) {
+  const { tx, kind, source } = expected
   const r = await server.getTransaction(tx.hash).catch(unavailable)
   if (r.status === Api.GetTransactionStatus.NOT_FOUND)
     throw new Error(
@@ -184,25 +214,12 @@ async function lookup(server: Server, expected: ReturnType<typeof scenario>[numb
     'Unexpected Testnet operation metadata.',
   )
   const actual = meta.v4.operations[0].events
-  const step = checkStep(tx, r.envelopeXdr, results[0], actual)
-  check(step.source === source, 'Incorrect joint ' + kind + ' source.')
-  checkSignature(step)
-  check(step.call.equals(invocation), 'Incorrect joint ' + kind + ' invocation or arguments.')
-  const { auth } = step
-  check(
-    root
-      ? auth.length === 1 &&
-          auth[0].credentials.type === 'sorobanCredentialsSourceAccount' &&
-          auth[0].rootInvocation.equals(root)
-      : auth.length === 0,
-    'Incorrect joint ' + kind + ' authorization.',
-  )
+  const step = checkJointStep(expected, r.envelopeXdr, results[0], actual)
   const { contractEventsXdr, transactionEventsXdr } = r.events
   check(
     contractEventsXdr.length === 1 &&
-      contractEventsXdr[0].length === events.length &&
-      actual.length === events.length &&
-      events.every((e, i) => e.equals(actual[i]) && e.equals(contractEventsXdr[0][i])),
+      contractEventsXdr[0].length === actual.length &&
+      actual.every((e, i) => e.equals(contractEventsXdr[0][i])),
     'Incorrect USDC transfer or joint ' + kind + ' event history.',
   )
 
@@ -227,14 +244,10 @@ async function lookup(server: Server, expected: ReturnType<typeof scenario>[numb
       feeCharged === net,
     'Testnet fee mismatch.',
   )
-  return { tx, latestLedger, applicationOrder, fee: feeCharged.toString() }
+  return { ...step, latestLedger, applicationOrder, fee: feeCharged.toString() }
 }
 
-/** Check only this sample's transaction history. The caller verifies the deployment and current pool. */
-export async function verifyJoint(
-  contract: string,
-  record: RecordJoint,
-): Promise<{ ledger: number; fees: string[] }> {
+export async function readJointHistory(contract: string, record: RecordJoint) {
   const plan = scenario(contract, record)
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12_000 })
   check(
@@ -252,5 +265,14 @@ export async function verifyJoint(
       'Incorrect Testnet transaction order.',
     )
   })
+  return rows
+}
+
+/** Check only this sample's transaction history. The caller verifies the deployment and current pool. */
+export async function verifyJoint(
+  contract: string,
+  record: RecordJoint,
+): Promise<{ ledger: number; fees: string[] }> {
+  const rows = await readJointHistory(contract, record)
   return { ledger: Math.max(...rows.map((r) => r.latestLedger)), fees: rows.map((r) => r.fee) }
 }
