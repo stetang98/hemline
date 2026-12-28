@@ -1,0 +1,82 @@
+{
+  "source": {
+    "citation": "Chen, D. (2015). Online Retail. UCI Machine Learning Repository.",
+    "url": "https://archive.ics.uci.edu/dataset/352/online+retail",
+    "doi": "https://doi.org/10.24432/C5BW33",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "workbookSha256": "43465a06f2ccf7c8b5bd2892bc7defb52f97487934fe93b16ae4c3936424676d"
+  },
+  "methodology": {
+    "unit": "One identified sales invoice with 2+ distinct product codes and 30 days of follow-up.",
+    "product": "Positive unit price and five digits with optional letter suffix. Count each code once per basket.",
+    "match": "Negative C line linked to exactly one strictly earlier sale within the window by customer, SKU, exact price and absolute quantity.",
+    "ambiguity": "Competing links or repeated invoice-SKU rows on a possible link make the whole basket ambiguous. It stays in the denominator.",
+    "mixed": "At least one SKU matched and at least one unmatched, with no ambiguity. Percentages use all eligible baskets.",
+    "sensitivity": "Recompute links over 7 days on the same cohort.",
+    "limits": "Inferred cancellations at one historical retailer. Physical returns, retention, commissions, adoption and current prevalence are unknown.",
+    "details": "docs/retail-study.md"
+  },
+  "cohort": {
+    "firstTimestamp": "2010-12-01T08:26",
+    "lastTimestamp": "2011-12-09T12:50",
+    "saleCutoffInclusive": "2011-11-09T12:50",
+    "rows": 541909,
+    "missingCustomerRows": 135080,
+    "saleRows": 396337,
+    "cancellationRows": 8539,
+    "repeatedInvoiceSkuPairs": 9145,
+    "saleInvoices": 18402,
+    "multiSkuInvoices": 17087,
+    "rightCensored": 2538,
+    "eligibleBaskets": 14549
+  },
+  "primary": {
+    "windowDays": 30,
+    "baskets": {
+      "none": 13677,
+      "exactlyOne": 502,
+      "severalButNotAll": 118,
+      "all": 35,
+      "ambiguous": 217
+    },
+    "mixedBaskets": 620,
+    "mixedPercent": 4.26,
+    "exactlyOnePercent": 3.45,
+    "exactlyOneMedianLagDays": 7.03,
+    "subgroups": {
+      "twoSkus": {
+        "eligibleBaskets": 610,
+        "exactlyOne": 10
+      },
+      "prior30DaysObserved": {
+        "eligibleBaskets": 13288,
+        "exactlyOne": 451
+      }
+    }
+  },
+  "sensitivity": {
+    "windowDays": 7,
+    "baskets": {
+      "none": 14133,
+      "exactlyOne": 274,
+      "severalButNotAll": 52,
+      "all": 32,
+      "ambiguous": 58
+    },
+    "mixedBaskets": 326,
+    "mixedPercent": 2.24,
+    "exactlyOnePercent": 1.88,
+    "exactlyOneMedianLagDays": 3.88,
+    "subgroups": {
+      "twoSkus": {
+        "eligibleBaskets": 610,
+        "exactlyOne": 8
+      },
+      "prior30DaysObserved": {
+        "eligibleBaskets": 13288,
+        "exactlyOne": 241
+      }
+    }
+  }
+}
