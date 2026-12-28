@@ -1,6 +1,6 @@
 # Who waits when a shopper returns one item?
 
-**Our first pilot candidate is a creator marketplace already holding full buyer payments for one store per basket.** Think of a maker selling made-to-order and returnable goods together. The store knows who referred each item. If its only concern is affiliate accounting, a [fee-only reserve](merchant-decision.md) ties up much less cash. What it needs to show each creator is which sale became final, when, and for how much.
+**These are the initial notes on the full-payment option.** Our [current pilot proposal](market.md) starts with an affiliate manager checking two independent sets of records before any reserve is funded. The original full-payment scenario considered a marketplace holding buyer payments for one store per basket. Think of a maker selling made-to-order and returnable goods together. The store knows who referred each item. If its only concern is affiliate accounting, a [fee-only reserve](merchant-decision.md) ties up much less cash. What it needs to show each creator is which sale became final, when, and for how much.
 
 ## What one merchant reported
 

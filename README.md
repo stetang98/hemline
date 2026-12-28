@@ -1,6 +1,8 @@
 # Hemline · Who can take back a creator’s commission?
 
-**A shop claims six returns. The warehouse confirms five.** The creator chooses the returns desk before the store deposits funds. Soroban returns only the five fees both approved. Once the sixth deadline passes, anyone can pay the creator. The caller cannot redirect that payment.
+**A merchant reported a commission based on all six items after five came back.** [The merchant](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041) wanted the five fees corrected without wiping out the sixth. We added an extra reversal request to test the opposite risk. The demo is a fictional order.
+
+Hemline lets an affiliate manager [match two exports before payday](https://stetang98.github.io/hemline/match.html). Where the store and creator need independent enforcement, the creator selects a returns desk before funding. Soroban returns only the fees both the store and desk approved on time. After each deadline anyone can release that fee to the creator. The caller cannot redirect it.
 
 [**Try replacing the desk**](https://stetang98.github.io/hemline/mandate.html) · [**Watch four sessions in 60 seconds**](https://stetang98.github.io/hemline/mandate.mp4) · [**Review the contract**](mandate/src/lib.rs) · [**Check merchant fit**](docs/merchant-check.md)
 
@@ -51,6 +53,16 @@ A creator and a merchant who already work with a separate warehouse can agree on
 **Our first merchant check produced a negative result.** Fourteen distinct orders all had one SKU. We found no nonzero affiliate fields or refund subtotals. We would keep that shop’s existing process. These statements cannot establish a broader rate of partial returns. [Private analysis instructions, aggregate counts and pilot criteria](docs/merchant-check.md) · [Warehouse mapping limits](docs/returns-fit.md)
 
 [Compare the cost of a second signature](https://stetang98.github.io/hemline/store.html#cost) on the fictional sample or a local CSV. Enter disputed commissions on kept items and incremental operating costs separately. The sample ties up 692.20 fee dollar-days. At an illustrative 10% annual rate this requires at least $0.19 to cover financing before operations. Set the minimum to 11 days to cover the day-10 return. The threshold rises to $0.21. This compares costs across parties. A protected fee goes to the creator. The shop bears the financing cost.
+
+### When would an agency use it?
+
+An [agency already reconciles returns for a retailer](https://rheinwunder.com/en/services/affiliate-marketing/report/). [Awin can automate partial adjustments](https://help.awin.com/developers/docs/shopify). Use that simpler workflow if everyone accepts the shop’s data. Test Hemline where the creator wants the warehouse to have a separate vote. The question is whether an independent check changes enough decisions to justify funding and operating costs.
+
+- **Two public reports.** A [March app review](https://apps.shopify.com/reviews/2140876) and the November merchant thread describe commissions still based on the original order after partial returns. In 100 recent public Collabs ratings, 39 had text. The March review was the only one matching both the English commission and partial-refund filters. [Review method and public IDs](docs/market.md#audit-the-evidence).
+- **A broader publisher problem.** In [APMA’s UK survey](https://theapma.co.uk/download/7627/#page=27), 51% flagged declines or reversals among their main challenges. The publisher survey received 173 completions. It was self-selected and covered all causes.
+- **A way to reject the product.** Compare the actual scheduled payout and costs for two closed cycles. If all corrections already happen, or reconciliation adds more costs than it prevents, keep the existing system. [Protocol and limits](docs/market.md) · [What merchants already buy](docs/alternatives-cost.md) · [Creator reports](docs/creator-voices.md)
+
+[![The local payout check compares shop claims with warehouse receipts and flags the sixth line.](docs/match.png)](https://stetang98.github.io/hemline/match.html)
 
 ## Earlier control orders
 

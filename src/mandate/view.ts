@@ -39,11 +39,12 @@ export function card(stage: number) {
       : matrix(p)
   return `<div class="intro-j">
  <div><div class="micro"><i></i>Stellar Testnet　/　Recorded order</div><h1>Six returns claimed.<br><em>Five confirmed.</em></h1></div>
- <div class="lead"><p>The creator chose the returns desk. The store tried to reclaim all 9 USDC. Only five fees matched, protecting the creator’s last 2.</p>
+ <div class="lead"><p>Pay all six fees and the store pays for returns. Cancel all six and the creator loses 2 USDC. The creator chose a desk to check each claim.</p>
  <div class="row-actions">${btn('swap', 'Try replacing the desk ↗', 'solid')}<a href="./mandate.mp4" class="play" target="_blank" rel="noopener">▶ Watch 60s</a>${btn('mandate-live', 'Verify ↗', 'quiet proof-short')}</div></div></div>
  <div role="group" aria-label="Recorded steps" class="stages five">${example.steps.map((t, i) => `<button data-do="m${i}" aria-pressed="${i === stage}"><i>${i + 1}</i><span>${labels[i]}<small>${i === 0 ? 'Signed' : '+' + (t.at - example.steps[0].at) + 's'}</small></span></button>`).join('')}</div>
  <div class="layout"><section class="decisions"><div class="title-j"><h2>${stage === 0 ? 'Signed accounts' : 'Return approvals'}</h2>${btn('copy', ic('Link2', 16) + ' Copy link')}</div>
  ${table}<div class="after">${link('tx', s.hash, 'Ledger ' + s.ledger)}${btn('mandate-terms', 'Signed terms ↗')}</div></section>${box}</div>
+ <aside class="case-m"><p><b>Why this order?</b> A merchant reported five returns out of six, with commissions still based on all six. We added a sixth claim to test the opposite risk.</p><a href="./match.html">Check a payout →</a></aside>
  <section class="paired-j"><div><div class="micro">Run a new Testnet order</div><h2>Who picks the warehouse?</h2>
  <p>Use separate browser sessions or rehearse with temporary accounts in one tab.</p></div>
  <div class="role-j"><a href="./mandate.html?role=creator" target="_blank" rel="noopener">Creator ↗</a><a href="./mandate.html?role=store" target="_blank" rel="noopener">Store ↗</a><a href="./mandate.html?role=desk" target="_blank" rel="noopener">Desk ↗</a></div>
@@ -53,9 +54,10 @@ export function card(stage: number) {
  <div><span>Store alone</span><b>9.00</b><b>0.00</b></div><div><span>Store picks desk</span><b>7.00</b><b>2.00</b></div><div><span>Creator picks desk</span><b>7.00</b><b>2.00</b></div></div>
  <p>Same six fees and deadlines. Both desks confirmed five. The new contract fixes who can sign before the store pays.</p>
  <a href="./joint.html">Check the two earlier orders ↗</a></section>
- <section><div class="micro">Merchant evidence</div><h2>When would this help?</h2><p>We checked 14 real orders from overlapping statements. All had one SKU. None showed affiliate fees or refund subtotals above or below zero. This sample gives the shop no reason to switch.</p>
- <p>Test first with merchants paying creators across several products and using a separate warehouse. A public address cannot prove who controls it or what arrived. The scenario above is simulated on Testnet.</p>
- <a href="https://github.com/stetang98/hemline/blob/main/docs/merchant-check.md" rel="noopener" target="_blank">Run the private order check ↗</a> · <a href="./store.html#cost">Compare fees and costs ↗</a></section></div>`
+ <section><div class="micro">Market evidence</div><h2>Who needs this?</h2>
+ <p>Affiliate managers reconciling a store’s claims with an independent warehouse. In a UK industry survey, 51% of respondents flagged commission declines or reversals across all causes.</p>
+ <p>Two public merchant reports describe partial returns. Our own 14 orders showed no fit. No merchant pilot has run.</p>
+ <a href="./match.html#why">Inspect the sources ↗</a> · <a href="./store.html#cost">Check costs ↗</a></section></div>`
 }
 export function fullKeys(m: Mandate) {
   return (['creator', 'store', 'desk'] as const)

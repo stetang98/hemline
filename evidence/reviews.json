@@ -1,0 +1,715 @@
+{
+  "counts": {
+    "ratings": 100,
+    "written": 39,
+    "commission": 7,
+    "partialRefund": 1,
+    "both": [
+      "2140876"
+    ],
+    "firstDate": "2026-03-29",
+    "lastDate": "2026-12-20"
+  },
+  "ratings": [
+    {
+      "id": "2468184",
+      "date": "2026-12-20",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2458399",
+      "date": "2026-12-11",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2457824",
+      "date": "2026-12-10",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2453597",
+      "date": "2026-12-06",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2453461",
+      "date": "2026-12-06",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2447165",
+      "date": "2026-11-30",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2437878",
+      "date": "2026-11-22",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2437710",
+      "date": "2026-11-22",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2434021",
+      "date": "2026-11-18",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2432714",
+      "date": "2026-11-17",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2431795",
+      "date": "2026-11-16",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2431021",
+      "date": "2026-11-16",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2424858",
+      "date": "2026-11-10",
+      "written": true,
+      "commission": true,
+      "partialRefund": false
+    },
+    {
+      "id": "2420921",
+      "date": "2026-11-06",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2417769",
+      "date": "2026-11-03",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2416353",
+      "date": "2026-11-02",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2416329",
+      "date": "2026-11-02",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2416202",
+      "date": "2026-11-02",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2416046",
+      "date": "2026-11-17",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2414939",
+      "date": "2026-11-01",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2413294",
+      "date": "2026-10-30",
+      "written": true,
+      "commission": true,
+      "partialRefund": false
+    },
+    {
+      "id": "2412114",
+      "date": "2026-10-29",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2404046",
+      "date": "2026-10-22",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2401670",
+      "date": "2026-10-20",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2400644",
+      "date": "2026-10-19",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2399066",
+      "date": "2026-10-17",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2394616",
+      "date": "2026-10-13",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2393678",
+      "date": "2026-10-13",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2392293",
+      "date": "2026-10-12",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2391049",
+      "date": "2026-10-10",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2391031",
+      "date": "2026-10-10",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2387932",
+      "date": "2026-10-07",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2385161",
+      "date": "2026-10-05",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2385083",
+      "date": "2026-10-05",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2383384",
+      "date": "2026-10-04",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2383045",
+      "date": "2026-10-03",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2382515",
+      "date": "2026-10-02",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2382246",
+      "date": "2026-10-02",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2381870",
+      "date": "2026-10-02",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2379809",
+      "date": "2026-09-30",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2366288",
+      "date": "2026-09-19",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2360806",
+      "date": "2026-09-15",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2353147",
+      "date": "2026-09-08",
+      "written": true,
+      "commission": true,
+      "partialRefund": false
+    },
+    {
+      "id": "2345723",
+      "date": "2026-09-02",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2339774",
+      "date": "2026-08-28",
+      "written": true,
+      "commission": true,
+      "partialRefund": false
+    },
+    {
+      "id": "2337877",
+      "date": "2026-08-27",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2336994",
+      "date": "2026-08-26",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2335654",
+      "date": "2026-08-25",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2331702",
+      "date": "2026-08-21",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2330447",
+      "date": "2026-08-20",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2329774",
+      "date": "2026-08-20",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2327336",
+      "date": "2026-08-18",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2327247",
+      "date": "2026-08-18",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2327223",
+      "date": "2026-08-18",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2322189",
+      "date": "2026-08-14",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2321879",
+      "date": "2026-08-13",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2321781",
+      "date": "2026-08-13",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2316540",
+      "date": "2026-08-10",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2316251",
+      "date": "2026-08-09",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2315301",
+      "date": "2026-08-10",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2314808",
+      "date": "2026-08-08",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2311384",
+      "date": "2026-08-05",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2309873",
+      "date": "2026-08-04",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2306871",
+      "date": "2026-08-01",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2305841",
+      "date": "2026-07-31",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2305133",
+      "date": "2026-07-31",
+      "written": true,
+      "commission": true,
+      "partialRefund": false
+    },
+    {
+      "id": "2303247",
+      "date": "2026-07-29",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2300583",
+      "date": "2026-07-28",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2294212",
+      "date": "2026-07-22",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2286310",
+      "date": "2026-07-16",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2285957",
+      "date": "2026-07-15",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2282498",
+      "date": "2026-07-13",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2275541",
+      "date": "2026-07-07",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2275365",
+      "date": "2026-07-07",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2272851",
+      "date": "2026-07-05",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2265394",
+      "date": "2026-06-29",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2258057",
+      "date": "2026-06-23",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2252744",
+      "date": "2026-06-19",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2252514",
+      "date": "2026-06-19",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2248044",
+      "date": "2026-06-16",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2237804",
+      "date": "2026-06-09",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2236861",
+      "date": "2026-06-09",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2236220",
+      "date": "2026-06-08",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2231154",
+      "date": "2026-06-04",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2230596",
+      "date": "2026-06-04",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2230226",
+      "date": "2026-06-03",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2227521",
+      "date": "2026-06-02",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2224779",
+      "date": "2026-05-31",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2224501",
+      "date": "2026-05-30",
+      "written": true,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2220037",
+      "date": "2026-05-27",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2213966",
+      "date": "2026-05-21",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2211775",
+      "date": "2026-05-20",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2207810",
+      "date": "2026-05-17",
+      "written": true,
+      "commission": true,
+      "partialRefund": false
+    },
+    {
+      "id": "2195951",
+      "date": "2026-05-08",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2177969",
+      "date": "2026-04-25",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2165554",
+      "date": "2026-04-16",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2163676",
+      "date": "2026-04-15",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2160861",
+      "date": "2026-04-13",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2157198",
+      "date": "2026-04-10",
+      "written": false,
+      "commission": false,
+      "partialRefund": false
+    },
+    {
+      "id": "2140876",
+      "date": "2026-03-29",
+      "written": true,
+      "commission": true,
+      "partialRefund": true
+    }
+  ]
+}

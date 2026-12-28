@@ -146,3 +146,31 @@
 .joint .selection:has(.unit-key) b {
   flex-shrink: 0;
 }
+
+.case-m {
+  margin-top: 18px;
+  padding: 16px 22px;
+  background: #e9eedf;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-radius: 14px;
+  font-size: 15px;
+}
+.case-m a {
+  white-space: nowrap;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .case-m {
+    display: block;
+    padding: 14px;
+  }
+  .case-m a {
+    display: inline-block;
+    margin-top: 9px;
+  }
+}

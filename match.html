@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f8f8f1" />
+    <meta
+      name="description"
+      content="Reconcile store claims and warehouse receipts before creator commissions are paid. Test two local CSVs without a wallet."
+    />
+    <title>Hemline · Review a payout</title>
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body class="joint review">
+    <header>
+      <div class="jwrap">
+        <a class="brand" href="./mandate.html"
+          ><svg width="39" height="33" viewBox="0 0 41 32" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="6.3" d="M3 29 16 3M14 29 27 3M25 29 38 3" /></svg
+          >Hemline</a
+        >
+        <nav aria-label="Workspaces">
+          <a href="./mandate.html">Stellar proof</a
+          ><a class="active" aria-current="page" href="./match.html">Payout check</a
+          ><a href="./store.html">For stores</a>
+        </nav>
+        <a href="#why" id="source">Field evidence ↓</a>
+      </div>
+    </header>
+    <main class="jwrap">
+      <div class="intro-j">
+        <div>
+          <div class="micro"><i></i>Before payday　/　Local check</div>
+          <h1>Which fees should <em>stay?</em></h1>
+        </div>
+        <div class="lead">
+          <p>
+            Match a shop’s reversal requests with warehouse receipts. Review the differences before paying a
+            creator.
+          </p>
+        </div>
+      </div>
+      <section class="toolbar-r" aria-label="Select example or files">
+        <div id="examples">
+          <button type="button" data-case="disagree" aria-pressed="true">Six claimed, five received</button>
+          <button type="button" data-case="agree" aria-pressed="false">Both report five</button
+          ><button type="button" data-case="late" aria-pressed="false">One arrives late</button>
+        </div>
+        <button id="choose" type="button" class="solid" aria-controls="files" aria-expanded="false">
+          Compare two CSVs
+        </button>
+      </section>
+      <section id="files" hidden>
+        <h2>Use closed return windows only</h2>
+        <p>
+          Use one row per unit and the same anonymous order and line IDs in both files. Map IDs locally first.
+          Leave a day blank only if there was no recorded event. Omitted rows block the check. Never upload
+          names, original order IDs or addresses.
+        </p>
+        <div class="files-r">
+          <label>Store claims <input type="file" accept=".csv,text/csv" id="shop" /></label
+          ><label>Warehouse receipts <input type="file" accept=".csv,text/csv" id="desk" /></label>
+        </div>
+        <div class="r-links">
+          <a href="#" id="shop-example" download="store-claims.csv">Store template ↓</a
+          ><a href="#" id="desk-example" download="warehouse-receipts.csv">Desk template ↓</a
+          ><button id="clear" type="button" class="quiet">Clear both files</button>
+        </div>
+        <small
+          >Simple unquoted UTF-8 CSV · 10,000 rows and 2 MB per file · USD fees, one unit per line. Day 0 is
+          the funding date. Both events must precede the deadline. Files stay in this tab. Downloads remain on
+          your device.</small
+        >
+      </section>
+      <div id="alert" role="alert"></div>
+      <div id="results">
+        <div id="quick"></div>
+        <div class="r-grid">
+          <section class="r-card">
+            <div class="r-title">
+              <h2 id="heading">Review lines</h2>
+              <button type="button" id="filter" class="quiet" aria-pressed="false">Exceptions only</button>
+            </div>
+            <p id="sub" class="hint-r"></p>
+            <table aria-label="Store claim and warehouse receipt comparison">
+              <thead>
+                <tr>
+                  <th>Line</th>
+                  <th>Fee</th>
+                  <th>Claim</th>
+                  <th>Receipt</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="unitrows"></tbody>
+            </table>
+            <div id="pages">
+              <button type="button" class="quiet" id="prev">← Previous</button><span id="page"></span
+              ><button type="button" class="quiet" id="next">Next →</button>
+            </div>
+            <p class="hint-r" id="timing"></p>
+          </section>
+          <section class="outcome-r" aria-live="polite">
+            <div class="micro">Creator payout　/　USD</div>
+            <div id="payout"></div>
+            <div class="line-r"><span>Original commission</span><b id="total"></b></div>
+            <div class="line-r"><span>Matched before cutoff</span><b id="matched"></b></div>
+            <div class="line-r"><span>Unmatched or late</span><b id="exceptions"></b></div>
+            <p id="advice"></p>
+            <a class="solid" id="proof" href="./mandate.html">Verify the six claims on Stellar ↗</a>
+            <button type="button" id="save">Download counts and totals ↓</button>
+          </section>
+        </div>
+        <div class="caption-r" id="caption"></div>
+        <section class="baseline-r">
+          <div>
+            <div class="micro">Same batch　/　merchant comparison</div>
+            <h2>Check the scheduled payout</h2>
+            <p>
+              Enter the total already scheduled for these same lines. Include incremental review, funding and
+              network costs for this batch. Leave unknowns blank.
+            </p>
+          </div>
+          <div>
+            <div class="numbers-r">
+              <label
+                >Scheduled fees ($)<input
+                  id="scheduled"
+                  autocomplete="off"
+                  inputmode="decimal"
+                  maxlength="13"
+                  placeholder="Unknown"
+              /></label>
+              <label
+                >Extra costs ($)<input
+                  id="costs"
+                  autocomplete="off"
+                  inputmode="decimal"
+                  maxlength="13"
+                  placeholder="Unknown"
+              /></label>
+            </div>
+            <div id="delta" role="status"></div>
+          </div>
+        </section>
+        <details class="method-r">
+          <summary>How are fees classified?</summary>
+          <p>
+            Only two on-time approvals cancel a fee here. A mixed order has both a match and a timely store
+            claim with no receipt. A shop request and a warehouse receipt stand in for those decisions here.
+            Each side must independently approve on Stellar. Day of cutoff counts as late. Either side late
+            takes precedence over a missing event. Blank on both sides leaves the fee with the creator.
+            Amounts are integer cents. Historical days cannot establish ledger timing.
+          </p>
+          <p>
+            Review exceptions with both parties. Refunds without a return, partial quantities, exchanges,
+            chargebacks and disputed referral attribution need different evidence. The display models the
+            final payout if all windows have closed. It never starts a payment or posts a file to Stellar.
+          </p>
+          <p>
+            Use the <a href="./store.html#cost">cost calculator</a> for funding estimates.
+            <a href="https://github.com/stetang98/hemline/blob/main/docs/market.md"
+              >Read the pilot protocol ↗</a
+            >
+          </p>
+        </details>
+      </div>
+      <section id="why">
+        <div class="micro">Market evidence　/　December 2026</div>
+        <h2>Who needs a second check?</h2>
+        <p>
+          Start with an affiliate manager who already compares returns across a shop and an independent
+          warehouse. When everyone accepts the shop’s feed,
+          <a href="https://help.awin.com/developers/docs/shopify">Awin’s automatic amendments</a> may already
+          do the job.
+        </p>
+        <div class="r-evidence">
+          <article>
+            <strong>6 → 1</strong>
+            <h3>Merchant problem</h3>
+            <p>
+              A merchant reported five returns on six items in one order, with commission still based on all
+              six. Our sixth claim is a fictional stress test.
+            </p>
+            <a href="https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041"
+              >Read the original report ↗</a
+            >
+          </article>
+          <article>
+            <strong>51%</strong>
+            <h3>Publisher concerns</h3>
+            <p>
+              Commission declines or reversals ranked second in a UK industry survey. 173 publishers
+              participated. The question allowed several choices and covered all reasons.
+            </p>
+            <a href="https://theapma.co.uk/download/7627/#page=27">APMA · chart on printed p. 26 ↗</a>
+          </article>
+          <article>
+            <strong>1 / 39</strong>
+            <h3>A narrow signal</h3>
+            <p>
+              Of 100 public Collabs ratings, 39 included text. One explicitly mentioned both partial refunds
+              and commissions. A keyword count cannot measure incidence.
+            </p>
+            <a href="https://apps.shopify.com/reviews/2140876">Read the March review ↗</a>
+          </article>
+        </div>
+        <p>
+          <b>Our own check found no fit.</b> All 14 orders had one SKU. We saw no nonzero commission or refund
+          fields. There is no merchant pilot or proof of willingness to fund escrow.
+          <a href="https://github.com/stetang98/hemline/blob/main/docs/market.md"
+            >Sources and test criteria ↗</a
+          >
+        </p>
+      </section>
+    </main>
+    <footer class="jwrap">
+      <span>Hemline　/　Local only</span><a href="./mandate.html">Open the separate Testnet demo ↗</a>
+    </footer>
+    <script type="module" src="/src/match.ts"></script>
+  </body>
+</html>
