@@ -10,7 +10,13 @@ const server = new rpc.Server('https://soroban-testnet.stellar.org')
 const { passphrase, protocolVersion } = await server.getNetwork()
 assert.equal(passphrase, Networks.TESTNET)
 assert.ok(Number(protocolVersion) >= 30)
-const token = Asset.native().contractId(passphrase)
+const currency = process.argv[3] ?? 'XLM'
+assert.ok(currency === 'XLM' || currency === 'USDC', 'Use XLM or USDC')
+const token = (
+  currency === 'USDC'
+    ? new Asset('USDC', 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5')
+    : Asset.native()
+).contractId(passphrase)
 const signer = Keypair.random()
 const address = new Address(signer.publicKey())
 const account = signer.publicKey()
@@ -51,6 +57,7 @@ const contract = Address.fromScVal(returned).toString()
 console.log('Contract', contract)
 const meta = {
   network: 'TESTNET',
+  currency,
   protocolVersion,
   token,
   contract,

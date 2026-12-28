@@ -1,5 +1,5 @@
 import { frame, completeHistory } from './replay'
-import { verifyCard, contractInfo, checkCode } from './proof'
+import { checkSaved, verifyCard, contractInfo, checkCode } from './proof'
 import './replay.css'
 import './style.css'
 import { amount, basket, fee, formatTime, goods, totals, unit } from './money'
@@ -191,8 +191,8 @@ function timeline(r: Receipt) {
 function render() {
   const snap = current && playing() ? frame(current, step) : undefined
   const order = snap?.order ?? current?.order ?? draft()
-  document.querySelector<HTMLAnchorElement>('#merchant')!.target =
-    pending || sessions.size ? '_blank' : '_self'
+  for (const el of document.querySelectorAll<HTMLAnchorElement>('#merchant,#signed'))
+    el.target = pending || sessions.size ? '_blank' : '_self'
   lastReady = order.lines.map((l) => isOpen(l.unlock)).join()
   app.innerHTML = `<section class="checkout">
  ${intro(order)}
@@ -314,6 +314,11 @@ document.addEventListener('click', (event) => {
     return
   }
   if (action === 'close') return dialog.close()
+  if (action === 'archive' && current) {
+    const area = dialog.querySelector<HTMLElement>('#archive')
+    if (area) void checkSaved(current, area)
+    return
+  }
   if (action === 'verify' && current) {
     const card = dialog.querySelector<HTMLElement>('#audit-card')
     if (card) void verifyCard(current, card)

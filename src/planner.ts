@@ -3,6 +3,7 @@ import './planner.css'
 import { ic, safe } from './lib'
 import { compare, parseOrders, type Report } from './policy'
 import { csv, downloadCSV } from './export'
+import holdout from '../evidence/holdout.json' with { type: 'json' }
 import sample from './orders.csv?raw'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
@@ -72,6 +73,19 @@ function refresh() {
   el('late').classList.toggle('risk', extraLateCount > 0)
   el('late-desc').textContent =
     `${extraLateCount} additional late refund${extraLateCount === 1 ? '' : 's'} · ${usd(extraLateFees)} in fees already released`
+  const locked = (whole: boolean) =>
+    report.details.reduce((sum, { row, baseline, deadline }) => {
+      const limit = whole ? baseline : deadline
+      return sum + row.gross * Math.min(limit, row.returned ?? limit)
+    }, 0)
+  const initial = locked(true),
+    item = locked(false)
+  el('locked').textContent = 'Escrow duration × amount'
+  el('explanation').textContent =
+    usd(item) +
+    ' vs ' +
+    usd(initial) +
+    ' in dollar-days held across all orders. Assumes immediate settlement at cutoff or earlier refund. This measures capital tied up, not revenue.'
   const floorNeeded = report.details.reduce(
     (d, { row, baseline }) =>
       row.returned !== null && row.returned < baseline && row.returned >= row.days
@@ -184,3 +198,31 @@ el('export').onclick = () => {
   )
 }
 reset()
+
+const num = (v: number) => v.toLocaleString('en-US')
+function showHoldout(idx: number) {
+  const s = holdout.scenarios[idx]
+  el('horizons')
+    .querySelectorAll('button')
+    .forEach((b, i) => b.setAttribute('aria-pressed', String(i === idx)))
+  document.querySelector('.study-stats')!.innerHTML = [
+    [s.daysEarlier + ' days', 'Earlier eligibility vs a 30-day cart hold'],
+    [
+      num(s.earlierLines),
+      'Unmatched lines eligible sooner out of ' + num(holdout.test.shortLines) + ' short-term lines',
+    ],
+    [
+      s.newlyMissed + ' of ' + holdout.test.shortMatches,
+      'Matched cancellations newly outside the shorter window',
+    ],
+  ]
+    .map(([value, label]) => `<div><b>${value}</b><span>${label}</span></div>`)
+    .join('')
+}
+holdout.scenarios.forEach((s, i) => {
+  const b = document.createElement('button')
+  b.textContent = s.itemDays + ' days'
+  b.onclick = () => showHoldout(i)
+  el('horizons').append(b)
+})
+showHoldout(0)

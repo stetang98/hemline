@@ -435,3 +435,94 @@ table {
     margin-bottom: 34px;
   }
 }
+
+.capital {
+  line-height: 1.6;
+  font-size: 14px;
+  color: var(--faded);
+  margin: 16px 0;
+}
+.capital b,
+.capital a {
+  color: var(--ink);
+  font-weight: 650;
+}
+.capital a,
+.study a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.study {
+  background: #133b30;
+  color: var(--cream);
+  padding: clamp(20px, 4vw, 42px);
+  border-radius: 20px;
+  margin: 22px 0;
+}
+.study .eyebrow {
+  color: #ffae86;
+  margin-bottom: 16px;
+}
+.study h2 {
+  font-size: clamp(29px, 3.4vw, 44px);
+}
+.study p {
+  max-width: 900px;
+  font-size: 16px;
+  line-height: 1.6;
+  margin: 12px 0 18px;
+  color: #d4e4db;
+}
+.study p.study-caveat,
+.study a {
+  font-size: 14px;
+}
+#horizons {
+  display: flex;
+  gap: 8px;
+}
+#horizons button {
+  border: 1px solid #709286;
+  border-radius: 50px;
+  padding: 9px 18px;
+  font-weight: 600;
+}
+#horizons button[aria-pressed='true'] {
+  background: #d6ef84;
+  color: var(--ink);
+  border-color: transparent;
+}
+.study-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 25px;
+  margin: 22px 0;
+  padding: 20px 0;
+  border-block: 1px dashed #649282;
+}
+.study-stats b {
+  font: 480 37px var(--serif);
+  display: block;
+  margin-bottom: 5px;
+}
+.study-stats div:last-child b {
+  color: #ffae86;
+}
+.study-stats span {
+  line-height: 1.45;
+  font-size: 15px;
+  color: #d4e4db;
+}
+@media (max-width: 730px) {
+  .study-stats {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .study-stats b {
+    font-size: 27px;
+  }
+  #horizons button {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}

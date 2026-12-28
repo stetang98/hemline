@@ -80,3 +80,17 @@ export async function checkCode(status: HTMLElement) {
     status.removeAttribute('aria-busy')
   }
 }
+
+export async function checkSaved(receipt: Receipt, area: HTMLElement) {
+  area.textContent = 'Checking saved signatures and balance changes…'
+  try {
+    const { checkArchive } = await import('./archive')
+    const { transfers } = await checkArchive(receipt)
+    area.innerHTML =
+      '<b>Local files agree · ' +
+      transfers.length +
+      ' transfers</b><p class="small">Signatures, events and balance changes match the saved receipt. This cannot establish ledger inclusion, exact timing or current state.</p>'
+  } catch {
+    area.textContent = 'Unable to check saved files. Load the site online to download the archive.'
+  }
+}

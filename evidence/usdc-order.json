@@ -1,0 +1,66 @@
+{
+  "currency": "USDC",
+  "id": "17852928338120672681",
+  "quote": {
+    "seller": "GCBIKIKFSEUVJEL24CMIDFQGVMU5VXBFG55KMTIMSEDCIXOWIFDZ3MXZ",
+    "terms": [
+      {
+        "creator": "GDLYDGKOMQQTC3GE4JPPJGBM2XRKGFGEMZB5YEEVMG4UQQFSMU4YPGLN",
+        "gross": "72000000",
+        "bps": 1500,
+        "window": 300
+      },
+      {
+        "creator": "GCDENPLERFYVWVAPUXCKEX246JM5QGIK43RTDKKK2GI6ELGOVDRHHDG3",
+        "gross": "48000000",
+        "bps": 1000,
+        "window": 15
+      }
+    ],
+    "expires": 1798443316,
+    "funded": true
+  },
+  "order": {
+    "buyer": "GAUCSQ74WJ2LTZANPNY2DJ63GVF3QC2M3Q6QUEGP66TJWY5M5XB6TYSQ",
+    "seller": "GCBIKIKFSEUVJEL24CMIDFQGVMU5VXBFG55KMTIMSEDCIXOWIFDZ3MXZ",
+    "opened": 1798439751,
+    "lines": [
+      {
+        "creator": "GDLYDGKOMQQTC3GE4JPPJGBM2XRKGFGEMZB5YEEVMG4UQQFSMU4YPGLN",
+        "gross": "72000000",
+        "bps": 1500,
+        "unlock": 1798440051,
+        "status": 1
+      },
+      {
+        "creator": "GCDENPLERFYVWVAPUXCKEX246JM5QGIK43RTDKKK2GI6ELGOVDRHHDG3",
+        "gross": "48000000",
+        "bps": 1000,
+        "unlock": 1798439766,
+        "status": 2
+      }
+    ]
+  },
+  "transactions": [
+    {
+      "hash": "671c9e3c86a3c0f030010b41e9767fa9883a2e2b6f17aa38e001860b82044c50",
+      "at": 1798439716,
+      "ledger": 6483211
+    },
+    {
+      "hash": "e18886a768a28b6aa9d2eda89a54fb79f13a56e9900781ed0898295f915da709",
+      "at": 1798439751,
+      "ledger": 6483218
+    },
+    {
+      "hash": "63c8969e1b7c417ebbee53fee113a7af9d2fd4714a5d6f4d972ed40fd8ccbcc8",
+      "at": 1798439781,
+      "ledger": 6483224
+    },
+    {
+      "hash": "14b1871668f06449c8640d187be669da2c9fe7ed04fcfedc7a61114d82265d26",
+      "at": 1798439796,
+      "ledger": 6483227
+    }
+  ]
+}

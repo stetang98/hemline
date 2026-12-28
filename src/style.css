@@ -1127,3 +1127,28 @@ form + .textlink {
     font-size: 12px;
   }
 }
+
+@media (min-width: 901px) and (max-width: 1110px) {
+  nav {
+    gap: 16px;
+  }
+  nav :is(button, a) {
+    font-size: 14px;
+  }
+}
+@media (max-width: 650px) {
+  .bar:has(#signed) nav {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    height: auto;
+    gap: 0 13px;
+    padding: 2px 0 8px;
+  }
+  .bar:has(#signed) nav :is(a, button) {
+    height: 32px;
+    justify-content: center;
+  }
+  .bar:has(#signed) nav .active:after {
+    bottom: 0;
+  }
+}

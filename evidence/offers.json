@@ -1,0 +1,38 @@
+{
+  "USDC": {
+    "network": "TESTNET",
+    "currency": "USDC",
+    "protocolVersion": 30,
+    "token": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "contract": "CDPH7ZFAWPT77HRQ3SFD6BRV7T7HXDXH36LCTVC73ZH3OTHAFYQIWDUB",
+    "wasmSha256": "4f7b082f065aa31d029d5a80d7d1ffc14f24d81d059e849e1cda8c35cf4b92db",
+    "upload": {
+      "hash": "8a54a4cdf5b94b32c41cc18720c766574a342afb559ceba6f61cde544cb95885",
+      "ledger": 6483073,
+      "at": "1798439026"
+    },
+    "deploy": {
+      "hash": "c8aa3f69f55a1d227cd3f3866083e25143b0fe012ce75640224656a2916aecf6",
+      "ledger": 6483074,
+      "at": "1798439031"
+    }
+  },
+  "XLM": {
+    "network": "TESTNET",
+    "currency": "XLM",
+    "protocolVersion": 30,
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "contract": "CBMC6TEKIBXAOGZKVLUVGKABRVB2QLCFDNXCIU3L344K2DQL3AMNVDJR",
+    "wasmSha256": "4f7b082f065aa31d029d5a80d7d1ffc14f24d81d059e849e1cda8c35cf4b92db",
+    "upload": {
+      "hash": "018ba1e7dfb163b9e72ab6bb99bd4245fb7a1a7282c3b0e20d93299ca43ff2b4",
+      "ledger": 6483078,
+      "at": "1798439051"
+    },
+    "deploy": {
+      "hash": "550f190e4d15101dcd54b49fc9cabdc82ecc675f2619e5ad6dd77da9a4b9f5cc",
+      "ledger": 6483079,
+      "at": "1798439056"
+    }
+  }
+}

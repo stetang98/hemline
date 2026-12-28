@@ -30,7 +30,7 @@ export default defineConfig({
     },
   ],
   build: {
-    rollupOptions: { input: { main: 'index.html', store: 'store.html' } },
+    rollupOptions: { input: { main: 'index.html', store: 'store.html', desk: 'desk.html' } },
     license: { fileName: 'dependencies.md' },
     target: 'es2022',
     chunkSizeWarningLimit: 1200,

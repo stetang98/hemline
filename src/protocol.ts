@@ -63,6 +63,7 @@ export function details(r: Receipt) {
   return `<div class="detail">
  <div class="audit-sum">${ic('ScanLine', 24)}<div><b>Order ${safe(r.id)}</b><p>${human(r.order.opened)}</p></div></div>
  ${auditCard()}
+ ${[example.id, capFirst.id, film.id].includes(r.id) ? '<div id="archive"><button class="textlink" data-do="archive">Check saved transaction files</button><p class="fine">Local consistency only. Does not confirm ledger inclusion.</p></div>' : ''}
  <h3>Where the payment went</h3>
  <div class="math">${[
    ['Funded', t.paid],
