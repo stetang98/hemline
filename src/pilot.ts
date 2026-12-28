@@ -1,0 +1,293 @@
+import './style.css'
+import './joint/board.css'
+import './match.css'
+import './pilot.css'
+import { audit, decision, header, type Costs, type Cycle } from './cycle'
+import { hundredths } from './fee-cost'
+import { csv, downloadCSV } from './export'
+
+const $ = (id: string) => document.getElementById(id)!
+const input = (id: string) => $(id) as HTMLInputElement
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const usd = (n: number) => money.format(n / 100)
+const tab = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')]
+const methods = ['scheduled', 'shop', 'joint'] as const
+const names = ['Scheduled', 'Shop alone', 'Shop + desk']
+const costFields = [
+  ['minutes', 'Staff minutes saved', 30, 24],
+  ['hourly', 'Hourly cost ($)', 15, 15],
+  ['desk', 'Desk cost ($)', 3, 3],
+  ['annual', 'Annual funding (%)', 10, 10],
+  ['network', 'Other chain costs ($)', 1, 1],
+  ['enforcement', 'Extra costs avoided by enforcing ($)', 0, 0],
+] as const
+let cycles: Cycle[] = []
+let local = false
+let version = 0
+
+function sample(mode: string) {
+  const rows = [header]
+  for (const c of [1, 2]) {
+    const order = c === 1 ? 'SET1' : 'SET2'
+    for (const [i, fee] of [1, 1, 1, 2, 2, 2].entries()) {
+      const last = i === 5
+      const claim = last && mode === 'same' ? '' : 3
+      const late = mode === 'late' && c === 2 && last
+      rows.push(
+        [
+          c,
+          order,
+          'F' + (i + 1),
+          fee,
+          last ? 7 : 30,
+          claim,
+          last ? (late ? 7 : '') : 4,
+          claim === '' ? fee : 0,
+          last && !late ? fee : 0,
+        ].join(','),
+      )
+    }
+  }
+  return rows.join('\n') + '\n'
+}
+const template = $('template') as HTMLAnchorElement
+template.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(sample('dispute'))
+function table(data: Cycle[]) {
+  return methods
+    .map((m, i) => {
+      const sum = (key: keyof Cycle['joint']) => data.reduce((s, c) => s + c[m][key], 0)
+      return (
+        '<tr><th scope="row">' +
+        names[i] +
+        '</th><td>' +
+        usd(sum('under')) +
+        '</td><td>' +
+        usd(sum('over')) +
+        '</td><td>' +
+        sum('errors') +
+        ' / ' +
+        data.reduce((s, c) => s + c.lines, 0) +
+        '</td></tr>'
+      )
+    })
+    .join('')
+}
+function totals() {
+  const changed = cycles.reduce((v, c) => v + c.changed, 0)
+  const protectedFees = cycles.reduce((v, c) => v + c.protected, 0)
+  const missed = cycles.reduce((v, c) => v + c.missed, 0)
+  const errors = cycles.reduce((v, c) => v + c.joint.errors, 0)
+  $('context').textContent = local
+    ? 'Local file · Compared with shop alone'
+    : 'Fictional · Compared with shop alone'
+  $('tag').textContent = local ? 'Local data · Two cycles' : 'Fictional example · Two cycles'
+  $('scores').innerHTML = table(cycles)
+  $('split').innerHTML = cycles
+    .map(
+      (c, i) =>
+        '<table><caption>Cycle ' +
+        (i + 1) +
+        ' · ' +
+        usd(c.fees) +
+        ' in fees · ' +
+        c.matched +
+        ' matched</caption><thead><tr><th>Fee rule</th><th>Too little</th><th>Too much</th><th>Wrong lines</th></tr></thead><tbody>' +
+        table([c]) +
+        '</tbody></table>',
+    )
+    .join('')
+  $('protected').textContent = usd(protectedFees)
+  $('title').textContent = 'in correct fees restored'
+  $('finding').textContent =
+    changed === 0
+      ? 'The warehouse changed no payouts. Start with the shop’s own records.'
+      : changed +
+        ' of ' +
+        cycles.reduce((n, c) => n + c.lines, 0) +
+        ' decisions changed. ' +
+        (missed
+          ? usd(missed) +
+            ' also went to the creator in error. A missing or late confirmation can cost the shop.'
+          : 'These fees belong to the creator under the supplied decisions. The store pays more.')
+  if (errors)
+    $('finding').textContent +=
+      ' Stop for review. The joint rule disagrees with ' +
+      errors +
+      ' final ' +
+      (errors === 1 ? 'decision.' : 'decisions.')
+  $('inputs').innerHTML =
+    '<div class="input-row"><b>Cost per cycle</b><b>First</b><b>Second</b></div>' +
+    costFields
+      .map(
+        ([name, label, a, b]) =>
+          '<div class="input-row"><span>' +
+          label +
+          '</span>' +
+          [a, b]
+            .map(
+              (val, i) =>
+                '<input inputmode="decimal" aria-label="' +
+                label +
+                ' cycle ' +
+                (i + 1) +
+                '" id="' +
+                name +
+                i +
+                '" value="' +
+                (local ? '' : val) +
+                '" maxlength="13" autocomplete="off"/>',
+            )
+            .join('') +
+          '</div>',
+      )
+      .join('')
+  $('results').hidden = false
+  estimate()
+}
+function readCosts(i: number): Costs {
+  const c = {} as Costs
+  for (const [name] of costFields) {
+    const raw = input(name + i).value.trim()
+    if (!raw)
+      throw Error(
+        'Fill in costs for both cycles to test the budget. Enter 0 where no cost or benefit applies.',
+      )
+    if (name === 'minutes' && !/^\d+$/.test(raw)) throw Error('Use whole minutes.')
+    c[name] = name === 'minutes' ? Number(raw) : hundredths(raw)
+  }
+  return c
+}
+function estimate() {
+  const btn = $('save') as HTMLButtonElement
+  btn.disabled = true
+  btn.onclick = null
+  $('details').textContent = ''
+  try {
+    const costs = [readCosts(0), readCosts(1)]
+    const r = decision(cycles, costs)
+    const verdict = {
+      stop: 'Stop. The joint rule would pay incorrectly.',
+      baseline: 'Keep the current process. No repeat advantage.',
+      cost: 'Review costs absorb the time saved.',
+      local: 'Use the local check. Funding costs extra.',
+      trial: 'Test with a budget owner before committing.',
+    }
+    const pair = (label: string, values: number[]) =>
+      '<div class="cost-row"><span>' +
+      label +
+      '</span><b>' +
+      usd(values[0]) +
+      '</b><b>' +
+      usd(values[1]) +
+      '</b></div>'
+    $('budget').innerHTML =
+      '<div class="micro">' +
+      (local ? 'Your estimates' : 'Illustrative costs') +
+      '</div><h3>' +
+      verdict[r.next] +
+      '</h3><div class="cost-row"><span>After costs</span><b>First</b><b>Second</b></div>' +
+      pair(
+        'Local check',
+        r.estimates.map((x) => x.offline),
+      ) +
+      pair(
+        'Enforcement only',
+        r.estimates.map((x) => x.onchain),
+      ) +
+      pair(
+        'Of which funding costs',
+        r.estimates.map((x) => x.financing),
+      )
+    $('details').textContent =
+      'Local value is labor saved less desk cost. Enforcement adds only the extra costs avoided less financing and other chain costs. ' +
+      (r.next === 'local' || r.next === 'trial'
+        ? 'The smaller local surplus is ' + usd(r.check) + ' per cycle before software fees. '
+        : '') +
+      'No payout changes count as savings.'
+    btn.disabled = false
+    btn.onclick = () => {
+      const cols = methods.flatMap((m) => [m + '_short_cents', m + '_excess_cents', m + '_errors'])
+      downloadCSV(
+        'hemline-cycles.csv',
+        csv([
+          [
+            'source',
+            'cycle',
+            'lines',
+            'fee_cents',
+            'cent_days',
+            'restored_cents',
+            'incorrectly_restored_cents',
+            ...cols,
+            'minutes',
+            'hourly_cents',
+            'desk_cents',
+            'annual_bps',
+            'chain_cents',
+            'avoided_cents',
+            'financing_cents',
+            'local_surplus_cents',
+            'enforcement_surplus_cents',
+            'outcome',
+          ],
+          ...cycles.map((c, i) => [
+            local ? 'import' : 'fictional',
+            i + 1,
+            c.lines,
+            c.fees,
+            c.centDays,
+            c.protected,
+            c.missed,
+            ...methods.flatMap((m) => [c[m].under, c[m].over, c[m].errors]),
+            ...costFields.map(([name]) => costs[i][name]),
+            r.estimates[i].financing,
+            r.estimates[i].offline,
+            r.estimates[i].onchain,
+            r.next,
+          ]),
+        ]),
+      )
+    }
+  } catch (e) {
+    $('budget').textContent = e instanceof Error ? e.message : 'Check the costs.'
+  }
+}
+function clear() {
+  version++
+  cycles = []
+  $('save').onclick = null
+  $('results').hidden = true
+  for (const id of ['alert', 'scores', 'split', 'inputs', 'budget', 'details', 'protected', 'finding', 'tag'])
+    $(id).textContent = ''
+}
+function select(mode: string) {
+  clear()
+  local = mode === 'file'
+  input('input').value = ''
+  $('files').hidden = !local
+  $('upload').setAttribute('aria-expanded', String(local))
+  for (const b of tab) b.setAttribute('aria-pressed', String(b.dataset.mode === mode))
+  if (!local) {
+    cycles = audit(sample(mode))
+    totals()
+  }
+}
+for (const b of tab) b.onclick = () => select(b.dataset.mode!)
+$('inputs').oninput = estimate
+$('upload').onclick = $('clear').onclick = () => select('file')
+input('input').onchange = async () => {
+  clear()
+  const token = version
+  const f = input('input').files?.[0]
+  if (!f) return
+  try {
+    if (f.size > 2000000) throw Error('File exceeds 2 MB.')
+    const data = await f.text()
+    if (token !== version) return
+    cycles = audit(data)
+    totals()
+  } catch (e) {
+    if (token === version) $('alert').textContent = e instanceof Error ? e.message : 'Unable to read file.'
+  }
+}
+select('dispute')

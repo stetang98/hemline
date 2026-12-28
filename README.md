@@ -4,9 +4,19 @@
 
 Hemline lets an affiliate manager [match two exports before payday](https://stetang98.github.io/hemline/match.html). Where the store and creator need independent enforcement, the creator selects a returns desk before funding. Soroban returns only the fees both the store and desk approved on time. After each deadline anyone can release that fee to the creator. The caller cannot redirect it.
 
-[**Try replacing the desk**](https://stetang98.github.io/hemline/mandate.html) · [**Watch four sessions in 60 seconds**](https://stetang98.github.io/hemline/mandate.mp4) · [**Review the contract**](mandate/src/lib.rs) · [**Check merchant fit**](docs/merchant-check.md)
+[**Try replacing the desk**](https://stetang98.github.io/hemline/mandate.html) · [**Watch four sessions in 60 seconds**](https://stetang98.github.io/hemline/mandate.mp4) · [**Review the contract**](mandate/src/lib.rs) · [**Test two payout cycles**](https://stetang98.github.io/hemline/pilot.html)
 
 [![The creator chose the returns desk. Five approvals recovered 7 test USDC for the shop and the creator received 2.](docs/mandate.png)](https://stetang98.github.io/hemline/mandate.html)
+
+## What changes for an affiliate manager?
+
+[Everlane excludes returns from commissions](https://www.everlane.com/pages/affiliates). Its [returns provider](https://happyreturns.com/resource/everlane-case-study) checks individual goods. The provider’s [published example](https://developer.happyreturns.com/openapi/webhook/return-audit-webhook.yaml) shows how one item can pass and one fail under the same failed return. We have no relationship with either company or access to their orders. [What we verified at one retailer](docs/same-brand.md).
+
+Choose **Replay a mixed inspection** on the demo. Both *Mixed* and *Both failed* have the same overall status. Only *Mixed* proposes returning the first fee. The desk can also use a simulated inspection before signing a fresh Testnet order. [How the mapping works](docs/pilot.md#how-an-inspection-reaches-the-desk).
+
+**Who pays?** We would test with the partnerships lead at a retailer that pays on kept items and already uses a separate returns desk. [Compare two closed cycles](https://stetang98.github.io/hemline/pilot.html) with the current schedule and a shop-only adjustment. The sample restores $4 to the creator but leaves a negative budget for enforcement. Keep that example local. Only test escrow when the buyer also values a funded commitment the shop cannot reverse alone. No merchant pilot or paid orders.
+
+[Evidence and economics](docs/pilot.md) · [148 public offer listings](evidence/terms.json) · [Offline ShipHero example](docs/shiphero.md) · [Why some programs are excluded](docs/partial-policies.md)
 
 ## How to run
 

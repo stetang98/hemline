@@ -44,7 +44,7 @@ export function card(stage: number) {
  <div role="group" aria-label="Recorded steps" class="stages five">${example.steps.map((t, i) => `<button data-do="m${i}" aria-pressed="${i === stage}"><i>${i + 1}</i><span>${labels[i]}<small>${i === 0 ? 'Signed' : '+' + (t.at - example.steps[0].at) + 's'}</small></span></button>`).join('')}</div>
  <div class="layout"><section class="decisions"><div class="title-j"><h2>${stage === 0 ? 'Signed accounts' : 'Return approvals'}</h2>${btn('copy', ic('Link2', 16) + ' Copy link')}</div>
  ${table}<div class="after">${link('tx', s.hash, 'Ledger ' + s.ledger)}${btn('mandate-terms', 'Signed terms ↗')}</div></section>${box}</div>
- <aside class="case-m"><p><b>Why this order?</b> A merchant reported five returns out of six, with commissions still based on all six. We added a sixth claim to test the opposite risk.</p><a href="./match.html">Check a payout →</a></aside>
+ <aside class="case-m"><p><b>Why this order?</b> A merchant reported full commission after five of six items came back. We added a sixth claim to test the opposite risk. ${btn('audit-pair', 'Replay a mixed inspection ↗')}</p><a href="./pilot.html">Test the business case →</a></aside>
  <section class="paired-j"><div><div class="micro">Run a new Testnet order</div><h2>Who picks the warehouse?</h2>
  <p>Use separate browser sessions or rehearse with temporary accounts in one tab.</p></div>
  <div class="role-j"><a href="./mandate.html?role=creator" target="_blank" rel="noopener">Creator ↗</a><a href="./mandate.html?role=store" target="_blank" rel="noopener">Store ↗</a><a href="./mandate.html?role=desk" target="_blank" rel="noopener">Desk ↗</a></div>
@@ -55,9 +55,9 @@ export function card(stage: number) {
  <p>Same six fees and deadlines. Both desks confirmed five. The new contract fixes who can sign before the store pays.</p>
  <a href="./joint.html">Check the two earlier orders ↗</a></section>
  <section><div class="micro">Market evidence</div><h2>Who needs this?</h2>
- <p>Affiliate managers reconciling a store’s claims with an independent warehouse. In a UK industry survey, 51% of respondents flagged commission declines or reversals across all causes.</p>
- <p>Two public merchant reports describe partial returns. Our own 14 orders showed no fit. No merchant pilot has run.</p>
- <a href="./match.html#why">Inspect the sources ↗</a> · <a href="./store.html#cost">Check costs ↗</a></section></div>`
+ <p>An agency checking returns for a retailer that pays commission on kept goods. If the shop’s records settle every dispute, skip escrow.</p>
+ <p>In 126 fashion offers with a listed payment term, the median was 73.5 days. Our own 14 orders showed no fit. No pilot has run.</p>
+ <a href="./match.html#why">Inspect the sources ↗</a> · <a href="./pilot.html#why">Payment terms ↗</a></section></div>`
 }
 export function fullKeys(m: Mandate) {
   return (['creator', 'store', 'desk'] as const)

@@ -27,7 +27,7 @@ export default defineConfig({
         order: 'post',
         handler(html, ctx) {
           // The planner imports anonymous CSVs into memory only. Even accidental network calls are blocked.
-          if (ctx.server || !/(?:store|match)\.html$/.test(ctx.filename)) return html
+          if (ctx.server || !/(?:store|match|pilot)\.html$/.test(ctx.filename)) return html
           return html.replace(
             '<head>',
             `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">`,
@@ -60,6 +60,7 @@ export default defineConfig({
         joint: 'joint.html',
         store: 'store.html',
         match: 'match.html',
+        pilot: 'pilot.html',
         desk: 'desk.html',
       },
     },

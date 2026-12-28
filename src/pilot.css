@@ -1,0 +1,207 @@
+.pilot .intro-j {
+  margin: 30px 0 18px;
+}
+.pilot .lead a,
+.pilot .finding a {
+  display: inline-block;
+  margin-top: 10px;
+  font-size: 15px;
+}
+.pilot .toolbar-r {
+  margin-top: 22px;
+}
+.grid8,
+.money-grid {
+  display: grid;
+  grid-template-columns: 1.27fr 1fr;
+  gap: 20px;
+}
+.pilot .r-card h2,
+.pilot .finding h2 {
+  margin: 10px 0 16px;
+}
+.pilot .r-card table {
+  margin: 6px 0;
+}
+.pilot .r-card :is(td, th) {
+  padding: 12px 0;
+  width: 23%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.pilot .r-card th:first-child {
+  width: 31%;
+  text-align: left;
+}
+.pilot tbody tr:last-child {
+  color: #186249;
+  font-weight: 700;
+}
+.pilot .r-card tbody tr:last-child > * {
+  border-top: 2px solid #689169;
+}
+.pilot .explain,
+.pilot #details,
+.pilot details p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.pilot .finding {
+  border-radius: 20px;
+  padding: clamp(20px, 2.5vw, 36px);
+  background: #153d31;
+  color: #f9f8f0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.pilot .finding .micro,
+.pilot #protected {
+  color: #d5ef7b;
+}
+.pilot #protected {
+  font: 520 clamp(46px, 5.1vw, 80px)/1 var(--serif);
+  letter-spacing: -0.05em;
+  margin-top: 24px;
+}
+.pilot .finding h2 {
+  margin: 4px 0 10px;
+}
+.pilot .finding a {
+  margin-top: 22px;
+}
+.pilot summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: 15px;
+  margin-top: 12px;
+}
+.pilot caption {
+  font-size: 14px;
+  padding: 10px 0;
+  text-align: left;
+  color: #8d3b1b;
+}
+.pilot .economics {
+  margin-top: 20px;
+}
+.pilot .economics h2 {
+  margin: 0;
+}
+.money-grid {
+  margin-top: 20px;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 6%;
+}
+.money-grid > div,
+.grid8 > section {
+  min-width: 0;
+}
+.pilot .input-row,
+.pilot .cost-row {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+  padding: 4px 0;
+}
+.pilot .input-row input {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: right;
+  border: 1px solid #b5c3b4;
+  background: #fdfefa;
+  border-radius: 7px;
+  font: 500 16px var(--sans);
+}
+.pilot .input-row b:not(:first-child),
+.pilot .cost-row b {
+  text-align: right;
+}
+.pilot .cost-row {
+  border-top: 1px solid #cbd8c6;
+  padding: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.pilot #budget {
+  padding: 20px;
+  background: #eef3e8;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.pilot #budget h3 {
+  font: 580 22px/1.25 var(--serif);
+  margin: 9px 0 18px;
+}
+.pilot #save:disabled {
+  cursor: default;
+}
+.pilot #input {
+  max-width: 100%;
+  padding: 10px 0;
+}
+.pilot #files small {
+  display: block;
+}
+.pilot #files {
+  margin-bottom: 18px;
+}
+@media (max-width: 890px) {
+  .grid8,
+  .money-grid {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+  .pilot .intro-j {
+    gap: 14px;
+  }
+  .pilot .lead {
+    max-width: 100%;
+  }
+  .pilot .intro-j h1 {
+    font-size: clamp(34px, 6vw, 49px);
+  }
+}
+@media (max-width: 570px) {
+  .pilot .r-card :is(td, th) {
+    font-size: 13px;
+  }
+  .pilot #budget {
+    padding: 14px;
+  }
+  .pilot .input-row,
+  .pilot .cost-row {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .pilot #examples {
+    display: grid;
+    width: 100%;
+  }
+  .pilot #upload {
+    width: 100%;
+  }
+  .pilot .finding {
+    order: -1;
+  }
+  .pilot #protected {
+    margin-top: 12px;
+  }
+  .pilot .r-card .micro,
+  .pilot .finding .micro {
+    font-size: 10px;
+  }
+  .pilot #source {
+    font-size: 12px;
+  }
+  .pilot .r-card th:first-child {
+    width: 25%;
+  }
+  .pilot .r-card :is(td, th) {
+    width: 25%;
+  }
+}

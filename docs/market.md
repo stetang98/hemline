@@ -4,6 +4,8 @@
 
 [Try a payout review with two files](https://stetang98.github.io/hemline/match.html) · [Verify what actually ran on Stellar](https://stetang98.github.io/hemline/mandate.html)
 
+[Run the two-cycle comparison](https://stetang98.github.io/hemline/pilot.html) · [Independent warehouse checks](warehouse-checks.md) · [Policy and buyer evidence](pilot.md) · [Same retailer, two data sources](same-brand.md)
+
 ## What the evidence supports
 
 | Test | Observation | Limit |

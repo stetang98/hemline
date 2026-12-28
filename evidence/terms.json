@@ -1,0 +1,779 @@
+{
+  "catalog": "https://www.admitad.com/store/online-stores/clothing-footwear-accessories/",
+  "asOf": "2026-12-28",
+  "stats": {
+    "offers": 148,
+    "missing": 22,
+    "reported": 126,
+    "medianDays": 73.5,
+    "over60": 82,
+    "over90": 40,
+    "profileCount": 20,
+    "medianHold": 48.5,
+    "minHold": 32,
+    "maxHold": 97
+  },
+  "offers": [
+    {
+      "page": 1,
+      "offer": "answear-ua",
+      "paymentDays": 105,
+      "holdDays": 97
+    },
+    {
+      "page": 1,
+      "offer": "answear-bg",
+      "paymentDays": 67,
+      "holdDays": 61
+    },
+    {
+      "page": 1,
+      "offer": "joom-many-geos",
+      "paymentDays": 48,
+      "holdDays": 42
+    },
+    {
+      "page": 1,
+      "offer": "coppel-mx",
+      "paymentDays": 45,
+      "holdDays": 32
+    },
+    {
+      "page": 1,
+      "offer": "myntra-content-10-cps-in",
+      "paymentDays": 59,
+      "profileSkipped": "canonical URL differs"
+    },
+    {
+      "page": 1,
+      "offer": "daily-objects-cps-in-us",
+      "paymentDays": 88,
+      "holdDays": 78
+    },
+    {
+      "page": 1,
+      "offer": "estro-ua",
+      "paymentDays": 51,
+      "holdDays": 48
+    },
+    {
+      "page": 1,
+      "offer": "duna-ua",
+      "paymentDays": 42,
+      "holdDays": 39
+    },
+    {
+      "page": 1,
+      "offer": "aliexpress-ww",
+      "paymentDays": 86,
+      "holdDays": 78
+    },
+    {
+      "page": 1,
+      "offer": "pandora-ua",
+      "paymentDays": 35,
+      "holdDays": 35
+    },
+    {
+      "page": 1,
+      "offer": "colins-ua",
+      "paymentDays": 40,
+      "holdDays": 40
+    },
+    {
+      "page": 1,
+      "offer": "lacostecom-ua",
+      "paymentDays": 37,
+      "holdDays": 35
+    },
+    {
+      "page": 1,
+      "offer": "hacoo-ww",
+      "paymentDays": 55,
+      "holdDays": 55
+    },
+    {
+      "page": 1,
+      "offer": "vogacloset-many-geos-offline-promocodes",
+      "paymentDays": 73,
+      "holdDays": 70
+    },
+    {
+      "page": 1,
+      "offer": "mark-formelle-by",
+      "paymentDays": 43,
+      "holdDays": 42
+    },
+    {
+      "page": 1,
+      "offer": "bewakoof-web-app-cps-in",
+      "paymentDays": 97,
+      "holdDays": 72
+    },
+    {
+      "page": 1,
+      "offer": "nasha-studio-ua",
+      "paymentDays": 37,
+      "holdDays": 36
+    },
+    {
+      "page": 1,
+      "offer": "american-eagle-mx",
+      "paymentDays": 61,
+      "holdDays": 49
+    },
+    {
+      "page": 1,
+      "offer": "dkny-ae-sa-kw-links-coupons",
+      "paymentDays": 76,
+      "holdDays": 71
+    },
+    {
+      "page": 1,
+      "offer": "humanic-czsk",
+      "paymentDays": 84,
+      "holdDays": 83
+    },
+    {
+      "page": 1,
+      "offer": "manset-ua",
+      "paymentDays": 32,
+      "holdDays": 32
+    },
+    {
+      "page": 2,
+      "offer": "ma-ua",
+      "paymentDays": 43
+    },
+    {
+      "page": 2,
+      "offer": "marathon-ua",
+      "paymentDays": 32
+    },
+    {
+      "page": 2,
+      "offer": "jashanmal-ae-tracking-promo-codes-links",
+      "paymentDays": 93
+    },
+    {
+      "page": 2,
+      "offer": "the-deal-outlet-ae-sa",
+      "paymentDays": 70
+    },
+    {
+      "page": 2,
+      "offer": "beyond-the-beach-uae-links-and-tracking-promo-codes",
+      "paymentDays": 105
+    },
+    {
+      "page": 2,
+      "offer": "reserved-ua",
+      "paymentDays": 94
+    },
+    {
+      "page": 2,
+      "offer": "superstep-kz",
+      "paymentDays": 43
+    },
+    {
+      "page": 2,
+      "offer": "shopee-cps-tw",
+      "paymentDays": 79
+    },
+    {
+      "page": 2,
+      "offer": "neion-mx",
+      "paymentDays": 44
+    },
+    {
+      "page": 2,
+      "offer": "intertop-ua",
+      "paymentDays": 66
+    },
+    {
+      "page": 2,
+      "offer": "symbol-cps-ua",
+      "paymentDays": 41
+    },
+    {
+      "page": 2,
+      "offer": "lacoste-kz",
+      "paymentDays": 40
+    },
+    {
+      "page": 2,
+      "offer": "dhgate-ww",
+      "paymentDays": 51
+    },
+    {
+      "page": 2,
+      "offer": "tatacliq-cps-in",
+      "paymentDays": 81
+    },
+    {
+      "page": 2,
+      "offer": "chicme-ww",
+      "paymentDays": 46
+    },
+    {
+      "page": 2,
+      "offer": "alibaba-ww",
+      "paymentDays": 80
+    },
+    {
+      "page": 2,
+      "offer": "eyewa-ae-sa-kw-qt-om-offline-codes",
+      "paymentDays": 101
+    },
+    {
+      "page": 2,
+      "offer": "intimo-ua",
+      "paymentDays": 36
+    },
+    {
+      "page": 2,
+      "offer": "nadula-ww",
+      "paymentDays": 57
+    },
+    {
+      "page": 2,
+      "offer": "clarks-stores-ae-offline-codes-links",
+      "paymentDays": 87
+    },
+    {
+      "page": 2,
+      "offer": "reebok-ae-sa-links-and-tracking-promo-codes",
+      "paymentDays": 150
+    },
+    {
+      "page": 3,
+      "offer": "hasznos-holmik-hu",
+      "paymentDays": 30
+    },
+    {
+      "page": 3,
+      "offer": "delsol-mx",
+      "paymentDays": 65
+    },
+    {
+      "page": 3,
+      "offer": "potamy-many-geos",
+      "paymentDays": 43
+    },
+    {
+      "page": 3,
+      "offer": "only-cps-in",
+      "paymentDays": 72
+    },
+    {
+      "page": 3,
+      "offer": "chicco-ua",
+      "paymentDays": 40
+    },
+    {
+      "page": 3,
+      "offer": "desigual-pl-es-de-fr-uk-at-it-us",
+      "paymentDays": 137
+    },
+    {
+      "page": 3,
+      "offer": "modoza-ua",
+      "paymentDays": 33
+    },
+    {
+      "page": 3,
+      "offer": "decathlon-pl",
+      "paymentDays": 87
+    },
+    {
+      "page": 3,
+      "offer": "spartoo-many-geos",
+      "paymentDays": 75
+    },
+    {
+      "page": 3,
+      "offer": "italojewerly-ww",
+      "paymentDays": 66
+    },
+    {
+      "page": 3,
+      "offer": "metro-brazil-many-geos-offline-codes",
+      "paymentDays": 97
+    },
+    {
+      "page": 3,
+      "offer": "suunto-cps-many-geos",
+      "paymentDays": 107
+    },
+    {
+      "page": 3,
+      "offer": "neemans-cps-in",
+      "paymentDays": 72
+    },
+    {
+      "page": 3,
+      "offer": "lilysilk-many-geos",
+      "paymentDays": 67
+    },
+    {
+      "page": 3,
+      "offer": "miravia-es-pt",
+      "paymentDays": 39
+    },
+    {
+      "page": 3,
+      "offer": "md-fashion",
+      "paymentDays": 42
+    },
+    {
+      "page": 3,
+      "offer": "casetify-ww",
+      "paymentDays": 56
+    },
+    {
+      "page": 3,
+      "offer": "allegra-k-many-geos",
+      "paymentDays": 51
+    },
+    {
+      "page": 3,
+      "offer": "sunshouse-ua",
+      "paymentDays": 25
+    },
+    {
+      "page": 3,
+      "offer": "samsonite-mx",
+      "paymentDays": 62
+    },
+    {
+      "page": 3,
+      "offer": "drippy-custom-many-geos",
+      "paymentDays": 38
+    },
+    {
+      "page": 4,
+      "offer": "kicks-crew-ww",
+      "paymentDays": 89
+    },
+    {
+      "page": 4,
+      "offer": "jack-and-jones-cps-in",
+      "paymentDays": 63
+    },
+    {
+      "page": 4,
+      "offer": "veromoda-cps-in",
+      "paymentDays": 56
+    },
+    {
+      "page": 4,
+      "offer": "the-luxury-closet-ww",
+      "paymentDays": 36
+    },
+    {
+      "page": 4,
+      "offer": "hm-many-geos",
+      "paymentDays": 123
+    },
+    {
+      "page": 4,
+      "offer": "puma-tr",
+      "paymentDays": 77
+    },
+    {
+      "page": 4,
+      "offer": "symbol-fashion-many-geos",
+      "paymentDays": 44
+    },
+    {
+      "page": 4,
+      "offer": "shopee-cps-my",
+      "paymentDays": 131
+    },
+    {
+      "page": 4,
+      "offer": "footshop-ua",
+      "paymentDays": null
+    },
+    {
+      "page": 4,
+      "offer": "glasseslit-ww",
+      "paymentDays": 63
+    },
+    {
+      "page": 4,
+      "offer": "tanishq-cps-in",
+      "paymentDays": 89
+    },
+    {
+      "page": 4,
+      "offer": "sporter-gcc-tracking-promo-codes",
+      "paymentDays": 95
+    },
+    {
+      "page": 4,
+      "offer": "boat-lifestyle-cps-in",
+      "paymentDays": 79
+    },
+    {
+      "page": 4,
+      "offer": "libas-cps-in",
+      "paymentDays": 93
+    },
+    {
+      "page": 4,
+      "offer": "21vekby",
+      "paymentDays": 29
+    },
+    {
+      "page": 4,
+      "offer": "kipling-ae-offline-codes-links",
+      "paymentDays": 100
+    },
+    {
+      "page": 4,
+      "offer": "costway-usa",
+      "paymentDays": 64
+    },
+    {
+      "page": 4,
+      "offer": "hamaramall-cps-in",
+      "paymentDays": 103
+    },
+    {
+      "page": 4,
+      "offer": "level-shoes-gcc-us-links-tracking-promo-codes",
+      "paymentDays": 67
+    },
+    {
+      "page": 4,
+      "offer": "reporter-pl",
+      "paymentDays": 60
+    },
+    {
+      "page": 4,
+      "offer": "stylewe-ww",
+      "paymentDays": 98
+    },
+    {
+      "page": 5,
+      "offer": "superbottoms-cps-in",
+      "paymentDays": 84
+    },
+    {
+      "page": 5,
+      "offer": "joes-new-balance-outlet-us",
+      "paymentDays": 73
+    },
+    {
+      "page": 5,
+      "offer": "shapellx-us-ca-uk",
+      "paymentDays": 53
+    },
+    {
+      "page": 5,
+      "offer": "salty-cps-in",
+      "paymentDays": 74
+    },
+    {
+      "page": 5,
+      "offer": "charles-keith-cps-in",
+      "paymentDays": 94
+    },
+    {
+      "page": 5,
+      "offer": "ajio-cps-in",
+      "paymentDays": 89
+    },
+    {
+      "page": 5,
+      "offer": "stradivarius-fr",
+      "paymentDays": 93
+    },
+    {
+      "page": 5,
+      "offer": "wilson-many-geos",
+      "paymentDays": 57
+    },
+    {
+      "page": 5,
+      "offer": "noracora-ww",
+      "paymentDays": 64
+    },
+    {
+      "page": 5,
+      "offer": "new-balance-pl",
+      "paymentDays": 72
+    },
+    {
+      "page": 5,
+      "offer": "street-one-nl",
+      "paymentDays": 48
+    },
+    {
+      "page": 5,
+      "offer": "justfashionnow-ww",
+      "paymentDays": 93
+    },
+    {
+      "page": 5,
+      "offer": "newbalance-many-geos",
+      "paymentDays": 43
+    },
+    {
+      "page": 5,
+      "offer": "mark-formelle-kz",
+      "paymentDays": null
+    },
+    {
+      "page": 5,
+      "offer": "shein-many-geos",
+      "paymentDays": 130
+    },
+    {
+      "page": 5,
+      "offer": "allegro-pl",
+      "paymentDays": 108
+    },
+    {
+      "page": 5,
+      "offer": "farfetch-many-geos",
+      "paymentDays": 139
+    },
+    {
+      "page": 5,
+      "offer": "puma-cps-in",
+      "paymentDays": 86
+    },
+    {
+      "page": 5,
+      "offer": "shyaway-cps-in",
+      "paymentDays": 135
+    },
+    {
+      "page": 5,
+      "offer": "victorias-secret-ae-sa",
+      "paymentDays": 128
+    },
+    {
+      "page": 5,
+      "offer": "footlocker-ae-sa-kw",
+      "paymentDays": 125
+    },
+    {
+      "page": 6,
+      "offer": "bloomingdales-ae-kw-offline-codes-links",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "adidas-cps-id",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "adidas-cps-ph",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "hm-cps-in",
+      "paymentDays": 85
+    },
+    {
+      "page": 6,
+      "offer": "aigner-ae-sa-kw-bh-offline-codes",
+      "paymentDays": 141
+    },
+    {
+      "page": 6,
+      "offer": "g-star-raw-many-geos",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "poco-onlineshop-de",
+      "paymentDays": 44
+    },
+    {
+      "page": 6,
+      "offer": "diesel-ae-sa-kw-offline-codes-links",
+      "paymentDays": 128
+    },
+    {
+      "page": 6,
+      "offer": "scotchsoda-ae-sa-offline-codes-links",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "farfetch-latam",
+      "paymentDays": 49
+    },
+    {
+      "page": 6,
+      "offer": "love-bonito-many-geos",
+      "paymentDays": 139
+    },
+    {
+      "page": 6,
+      "offer": "uniqlo-india-cps-in",
+      "paymentDays": 99
+    },
+    {
+      "page": 6,
+      "offer": "lenskart-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "namshi-gcc-tracking-promo-codes",
+      "paymentDays": 122
+    },
+    {
+      "page": 6,
+      "offer": "adidas-cp-in",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "fite-fashion-us",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "decathlon-ua",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "dyson-direct-cps-in-2",
+      "paymentDays": 104
+    },
+    {
+      "page": 6,
+      "offer": "vegnonveg-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 6,
+      "offer": "camp-david-soccx-cz-cps",
+      "paymentDays": 97
+    },
+    {
+      "page": 6,
+      "offer": "shopee-cps-ph",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "fossil-cps-id-2",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "urban-icon-cps-id",
+      "paymentDays": 82
+    },
+    {
+      "page": 7,
+      "offer": "planet-sports-asia-cps-id",
+      "paymentDays": 109
+    },
+    {
+      "page": 7,
+      "offer": "sports-station-cps-id",
+      "paymentDays": 79
+    },
+    {
+      "page": 7,
+      "offer": "bellroy-many-geos",
+      "paymentDays": 118
+    },
+    {
+      "page": 7,
+      "offer": "shopee-cps-thailand",
+      "paymentDays": 91
+    },
+    {
+      "page": 7,
+      "offer": "tiktok-shop-cps-id",
+      "paymentDays": 36
+    },
+    {
+      "page": 7,
+      "offer": "shopee-cps-vn",
+      "paymentDays": 113
+    },
+    {
+      "page": 7,
+      "offer": "myntra-content-2-cps-in",
+      "paymentDays": 82
+    },
+    {
+      "page": 7,
+      "offer": "aramya-cps-in",
+      "paymentDays": 92
+    },
+    {
+      "page": 7,
+      "offer": "sportofino-pl-cz-sk-ro",
+      "paymentDays": 68
+    },
+    {
+      "page": 7,
+      "offer": "shopee-cps-sg",
+      "paymentDays": 109
+    },
+    {
+      "page": 7,
+      "offer": "new-balance-cps-id",
+      "paymentDays": 105
+    },
+    {
+      "page": 7,
+      "offer": "modna-kiecka-pl",
+      "paymentDays": 75
+    },
+    {
+      "page": 7,
+      "offer": "digihaat-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "oneindiamall-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "sheetal-batra-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "lazada-cps-my",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "r-for-rabbit-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "tiki-cps-vn",
+      "paymentDays": null
+    },
+    {
+      "page": 7,
+      "offer": "manyavar-new-cps-in",
+      "paymentDays": null
+    },
+    {
+      "page": 8,
+      "offer": "bukalapak-cpa-android-id",
+      "paymentDays": null
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import type { Seat } from '../mandate/session'
 import type { Mandate } from './types'
 import mandateDeployment from '../mandate/deployment'
 import '../mandate/choice.css'
+import { inspection, propose } from './inspection'
 import { warehouseFile, received } from './returns'
 import '../style.css'
 import './board.css'
@@ -308,7 +309,7 @@ function decide(role: Action) {
   modal(
     role === 'store' ? 'Store claim' : role === 'desk' ? 'Desk confirmation' : 'Release fees',
     `<p>${role === 'release' ? 'Only matured fees go to the original creator. The caller cannot redirect them.' : 'Select the returned lines. Your decision cannot be withdrawn. Only matching approvals move money.'}</p>
- ${role === 'desk' ? '<details id="warehouse"><summary>Match a warehouse file</summary><p class="fine-j">Local ShipHero-style example. Use mapped test IDs and one unit per line. We check quantities, not who produced the file. Review before signing.</p>' + btn('sample-file', 'Download sample JSON') + '<label>Load mapped return update<input type="file" id="receipt" accept="application/json,.json"></label><div id="mapping" role="status"></div></details>' : ''}
+ ${role === 'desk' ? '<details id="warehouse"><summary>Match a warehouse file</summary><p class="fine-j">Local ShipHero-style example. Use mapped test IDs and one unit per line. We check quantities, not who produced the file. Review before signing.</p>' + (choice ? btn('review-mixed', 'Load a mixed inspection', 'solid') + '<p class="fine-j">Fictional Happy Returns fields. Only passed units are selected. Confirm what actually arrived separately.</p>' : '') + btn('sample-file', 'Download sample JSON') + '<label>Load mapped return update<input type="file" id="receipt" accept="application/json,.json"></label><div id="mapping" role="status"></div></details>' : ''}
  <div id="options">${options(pool, mask, defaults, choice && role !== 'release' ? id : undefined)}</div>
  <p class="fine-j" id="impact"></p>${btn('confirm', 'Review selection', 'solid')}`,
   )
@@ -404,6 +405,54 @@ async function mandateAction(cmd: string) {
     replace('?step=' + stage)
     draw()
     return
+  }
+  if (['audit-pair', 'audit-none', 'audit-all', 'audit-six'].includes(cmd)) {
+    const count = cmd === 'audit-six' ? 6 : 2
+    const event = inspection(
+      example.id,
+      count,
+      cmd === 'audit-pair' ? 1 : cmd === 'audit-none' ? 0 : cmd === 'audit-six' ? 31 : 3,
+    )
+    const mask = propose(example.id, count, event)
+    const amountBack = amount(sum(example.pool, mask))
+    const remaining = amount(sum(example.pool, ((1 << count) - 1) ^ mask))
+    const items = event.items
+      .map(
+        (item) =>
+          '<div><span>Fee ' +
+          safe(item.orderLineItemID.split('-').at(-1)!) +
+          '</span><b>' +
+          (item.auditStatus === 'passed_audit' ? 'Passed · propose reversal' : 'Failed · review exception') +
+          '</b></div>',
+      )
+      .join('')
+    return modal(
+      'One return, different items',
+      '<p>A return can fail inspection even when one item passed. Check each line before reversing a commission.</p><div class="row-actions">' +
+        ['audit-pair', 'audit-none', 'audit-all', 'audit-six']
+          .map((k, i) =>
+            btn(
+              k,
+              ['Mixed', 'Both failed', 'Both passed', 'Six fees'][i],
+              'chip',
+              'aria-pressed="' + (k === cmd) + '"',
+            ),
+          )
+          .join('') +
+        '</div><p class="fine-j">Fictional example · overall <b id="event-kind">' +
+        event.event +
+        '</b></p><div class="people">' +
+        items +
+        '</div><p class="rules" id="inspect-result">With timely shop and desk signatures, ' +
+        amountBack +
+        ' would return to the store and ' +
+        remaining +
+        ' could go to the creator at expiry. Test USDC only.</p>' +
+        '<p class="fine-j">Uses the first ' +
+        count +
+        ' demo fees. A failed inspection alone cannot decide entitlement. These examples assume a kept-item agreement and independent review. No signature or payment.</p>' +
+        '<a class="difflink" href="https://developer.happyreturns.com/partner/webhooks/return-audit/" target="_blank" rel="noopener">Happy Returns example schema ↗</a> · <a class="difflink" href="./pilot.html">Test two cycles →</a>',
+    )
   }
   if (cmd === 'run-m') return modal('Start a new order', startInfo())
   if (cmd === 'mandate-terms') return modal('Signed terms', signedTerms())
@@ -518,6 +567,21 @@ async function perform(cmd: string) {
   if (choice && !pool && !id) return mandateAction(cmd)
   if (cmd === 'copy-key') return copy(deskKey)
   if (cmd === 'new') return panelNew()
+  if (cmd === 'review-mixed' && choice && pool && pending === 'desk') {
+    const input = dialog.querySelector<HTMLInputElement>('#receipt')
+    if (!input || input.disabled) return
+    const selected = propose(id, 6, inspection(id, 6, 31))
+    const available = candidates(pool, now(), 'desk')
+    const expired = Boolean(selected & ~available)
+    dialog.querySelectorAll<HTMLInputElement>('#options input').forEach((c) => {
+      c.checked = !expired && !!(Number(c.value) & selected)
+    })
+    dialog.querySelector<HTMLElement>('#mapping')!.textContent = expired
+      ? 'A matched fee is no longer open. Review the selection.'
+      : 'Mixed inspection · 5 passed, 1 failed. Only passed items selected. Check IDs and eligibility before signing.'
+    updateDecision()
+    return
+  }
   if (cmd === 'sample-file' && pool) {
     const a = document.createElement('a')
     const url = URL.createObjectURL(

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f8f8f1" />
+    <meta
+      name="description"
+      content="Compare two closed commission cycles against agreed payouts, including the cost of warehouse checks and Stellar enforcement."
+    />
+    <title>Hemline · Test two payout cycles</title>
+    <link rel="icon" href="./icon.svg" />
+  </head>
+  <body class="joint review pilot">
+    <header>
+      <div class="jwrap">
+        <a class="brand" href="./mandate.html"
+          ><svg width="39" height="33" viewBox="0 0 41 32" aria-hidden="true">
+            <path stroke="currentColor" stroke-width="6.3" d="M3 29 16 3M14 29 27 3M25 29 38 3" /></svg
+          >Hemline</a
+        >
+        <nav aria-label="Workspaces">
+          <a href="./mandate.html">Stellar proof</a><a href="./match.html">Payout check</a
+          ><a class="active" aria-current="page" href="./pilot.html">Pilot test</a>
+        </nav>
+        <a href="#why" id="source">Field evidence ↓</a>
+      </div>
+    </header>
+    <main class="jwrap">
+      <div class="intro-j">
+        <div>
+          <div class="micro"><i></i>Agency test　/　Two closed cycles</div>
+          <h1>Did the warehouse<br /><em>change the payout?</em></h1>
+        </div>
+        <div class="lead">
+          <p>
+            Compare the original schedule and two ways to handle returns against the amounts both sides agreed
+            were due after review.
+          </p>
+          <a href="#why">See which programs qualify ↓</a>
+        </div>
+      </div>
+      <div class="toolbar-r" id="controls">
+        <div id="examples">
+          <button type="button" data-mode="dispute" aria-pressed="true">One mistaken claim per cycle</button>
+          <button type="button" data-mode="same" aria-pressed="false">Shop was right</button>
+          <button type="button" data-mode="late" aria-pressed="false">Warehouse was late</button>
+        </div>
+        <button class="solid" id="upload" aria-controls="files" aria-expanded="false">
+          Test a local file
+        </button>
+      </div>
+      <section id="files" hidden>
+        <h2>Replay two closed cycles in this tab</h2>
+        <p>
+          Use one USD program that pays on kept goods. Compare the original schedule to the outcome agreed
+          after appeals. Keep all eligible lines, even those nobody disputed. Prepare a single export offline
+          with shared random aliases. Remove customer information.
+        </p>
+        <div class="r-links">
+          <a id="template" download="two-cycles.csv" href="#">Example CSV ↓</a>
+          <a href="https://github.com/stetang98/hemline/blob/main/docs/pilot.md">Column guide ↗</a>
+          <button id="clear" class="quiet">Clear imported data</button>
+        </div>
+        <label>Choose a masked CSV <input type="file" id="input" accept=".csv,text/csv" /></label>
+        <small
+          >Up to 10,000 units or 2 MB. Use distinct orders in cycles 1 and 2. Every agreed fee must be zero or
+          the full amount. Blank event days mean no event. Reconcile exclusions separately.</small
+        >
+      </section>
+      <p id="alert" role="alert"></p>
+      <div id="results" hidden>
+        <div class="grid8">
+          <section class="r-card">
+            <div class="micro" id="tag"></div>
+            <h2>How far off was each rule?</h2>
+            <table aria-label="Differences from agreed payouts">
+              <thead>
+                <tr>
+                  <th>Fee rule</th>
+                  <th>Too little</th>
+                  <th>Too much</th>
+                  <th>Wrong lines</th>
+                </tr>
+              </thead>
+              <tbody id="scores"></tbody>
+            </table>
+            <p class="explain">
+              Each column totals both cycles. A shop claim cancels a fee under the second rule. The third also
+              requires timely warehouse confirmation.
+            </p>
+            <details>
+              <summary>Inspect each cycle</summary>
+              <div id="split"></div>
+            </details>
+          </section>
+          <section class="finding" aria-live="polite">
+            <div class="micro" id="context">Compared with shop claims alone</div>
+            <div id="protected"></div>
+            <h2 id="title"></h2>
+            <p id="finding"></p>
+            <a href="./mandate.html">See how Stellar enforces the rule →</a>
+          </section>
+        </div>
+        <section class="r-card economics">
+          <div class="r-title">
+            <h2>Who covers the cost?</h2>
+            <button type="button" id="save" class="quiet">Download totals ↓</button>
+          </div>
+          <p>
+            For the retailer, separate the value of a second check from the cost of enforcing it. Count only
+            work you can remove. A corrected payout is money changing hands.
+          </p>
+          <div class="money-grid">
+            <div>
+              <div id="inputs"></div>
+              <details>
+                <summary>Which costs count?</summary>
+                <p>
+                  Enter net staff minutes saved after routine review and the fully loaded wage. Include
+                  incremental warehouse work separately. For enforcement only, count documented costs the
+                  ledger could remove beyond local matching, such as chasing a missing transfer. Use zero if
+                  unknown. Include exchange, signing, network, support and setup costs per cycle. Never count
+                  the same labor twice.
+                </p>
+                <p>
+                  Financing uses the fee and days until both approvals or the deadline, at the annual simple
+                  rate divided by 365. Delayed release adds cost. Check the actual lag separately. Enter USD
+                  to cents, whole minutes and percent to two decimals.
+                </p>
+              </details>
+            </div>
+            <div>
+              <div id="budget" role="status"></div>
+              <p id="details"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <section id="why">
+        <div class="micro">Market evidence　/　28 December 2026</div>
+        <h2>Check the agreement first.</h2>
+        <p>
+          <a href="https://ui.awin.com/advertiser-terms/131842#page=3">RIPT Apparel’s terms</a> preserve
+          commissions on retained merchandise.
+          <a href="https://ui.awin.com/merchant-profile/11783">DELIFE EU</a> declines orders with partial
+          returns. Only the first policy fits this test. Neither retailer has used Hemline to our knowledge.
+        </p>
+        <p>
+          <a href="https://www.everlane.com/pages/affiliates">Everlane</a> excludes returns from commissions.
+          Its <a href="https://happyreturns.com/resource/everlane-case-study">returns provider</a> reviews
+          flagged items. We could verify both workflows at one retailer. We could not verify that the
+          inspection ever changes creator pay.
+          <a href="https://github.com/stetang98/hemline/blob/main/docs/same-brand.md">Check the overlap ↗</a>
+        </p>
+        <div class="r-evidence">
+          <article>
+            <strong>73.5 days</strong>
+            <h3>Median listed payment term</h3>
+            <p>
+              126 of 148 fashion offers listed a term. 82 exceeded 60 days. This does not tell us how often
+              the amounts were wrong.
+            </p>
+            <a href="https://www.admitad.com/store/online-stores/clothing-footwear-accessories/"
+              >Admitad catalog ↗</a
+            >
+          </article>
+          <article>
+            <strong>5%</strong>
+            <h3>A price for earlier access</h3>
+            <p>
+              In 2022 Admitad reported an automatic advance option with a 5% reduction, chosen by 80% of that
+              tool’s users. It covered already earned funds.
+            </p>
+            <a href="https://www.admitad.com/en-ae/blog/instant-payout-withdraw-your-earned-funds-faster/"
+              >Historic terms ↗</a
+            >
+          </article>
+          <article>
+            <strong>0.5%</strong>
+            <h3>An existing USDC option</h3>
+            <p>
+              Dub advertised this fee on stablecoin payouts at launch. Fast transfers alone are available
+              elsewhere. Hemline tests who can authorize a reversal.
+            </p>
+            <a href="https://dub.co/blog/stablecoin-payouts">Dub announcement ↗</a>
+          </article>
+        </div>
+        <p>
+          <b>Where we would start.</b> An agency already checking physical returns for a retailer with a
+          retained-item agreement. Use an existing automated feed if it resolves disagreements. A retailer
+          would need to fund the reserve, the creator would choose the desk and both would have to trust its
+          work.
+        </p>
+        <p>
+          All file replays are local. Nothing gets signed or paid. Our 14-order sample had no qualifying
+          cases. There is no pilot, customer commitment or observed saving.
+          <a href="https://github.com/stetang98/hemline/blob/main/docs/pilot.md">Methods and limits ↗</a> ·
+          <a href="./match.html#why">Merchant reports ↗</a>
+        </p>
+      </section>
+    </main>
+    <footer class="jwrap">
+      <span>Hemline / Local analysis only</span><a href="./match.html">Match two files ↗</a>
+    </footer>
+    <script type="module" src="/src/pilot.ts"></script>
+  </body>
+</html>
