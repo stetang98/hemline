@@ -11,14 +11,15 @@
     />
     <title>Hemline · Test two payout cycles</title>
     <link rel="icon" href="./icon.svg" />
-    <script type="module" crossorigin src="./assets/pilot-B4M1kqfF.js"></script>
+    <script type="module" crossorigin src="./assets/pilot-CKyiW_R_.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/style-PK6Q0Wrw.js">
     <link rel="modulepreload" crossorigin href="./assets/reconcile-O5OYvg7x.js">
     <link rel="modulepreload" crossorigin href="./assets/fee-cost-42QymJ_f.js">
+    <link rel="modulepreload" crossorigin href="./assets/money-DDxH1PdZ.js">
     <link rel="modulepreload" crossorigin href="./assets/export-DynJFS6N.js">
     <link rel="stylesheet" crossorigin href="./assets/style-C9vwGU79.css">
     <link rel="stylesheet" crossorigin href="./assets/reconcile-D50Ziylu.css">
-    <link rel="stylesheet" crossorigin href="./assets/pilot-xKZ__i8G.css">
+    <link rel="stylesheet" crossorigin href="./assets/pilot-DTVWg66N.css">
     <link rel="stylesheet" crossorigin href="./assets/board-Dsdpfxd9.css">
   </head>
   <body class="joint review pilot">
@@ -199,6 +200,45 @@
             This independent calculator does not read your order file or check eligibility.
           </p>
         </details>
+      </section>
+      <section class="r-card economics" id="reserve" aria-labelledby="reserveTitle">
+        <div class="micro">Brand trial　/　Local only</div>
+        <div class="r-title">
+          <h2 id="reserveTitle">How many orders can you cover?</h2>
+          <button class="solid" type="button" id="reserveExample">Try a $300 example</button>
+          <button class="quiet" type="button" id="reserveReset">Clear amounts</button>
+        </div>
+        <p>
+          The cap limits working capital tied up in creator fees. Track financing costs separately. Exclude
+          goods and personal data.
+        </p>
+        <div class="money-grid">
+          <div id="reserveInputs">
+            <label class="input-row">
+              Fixed cap (USD)
+              <input id="reserveCap" inputmode="decimal" autocomplete="off" />
+            </label>
+            <label class="input-row">
+              Already tied up in open fees ($)
+              <input id="reserveOpen" inputmode="decimal" autocomplete="off" />
+            </label>
+            <label class="input-row">
+              Expected fee per new order ($)
+              <input id="reserveFee" inputmode="decimal" autocomplete="off" />
+            </label>
+          </div>
+          <div id="reserveResult" role="status"></div>
+        </div>
+        <p class="hint-r">
+          Auto-top-ups replenish a shared balance. With Hemline the brand prefunds each order’s fee. Your team
+          enforces the overall cap off-chain. Check the actual fee before each referral.
+        </p>
+        <div class="r-links">
+          <a href="./creator.html">See a funded order →</a>
+          <a href="https://github.com/stetang98/hemline/blob/main/docs/brand-deposit.md"
+            >Brand deposit guide ↗</a
+          >
+        </div>
       </section>
       <section id="why">
         <div class="micro">Market evidence　/　28 December 2026</div>

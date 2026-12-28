@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.800
+You sold six items. The brand stops replying before payday.
+
+00:00:04.800 --> 00:00:07.800
+Can you still collect your commission?
+
+00:00:07.800 --> 00:00:11.400
+With Hemline, you can check before you wait.
+
+00:00:11.400 --> 00:00:15.200
+The brand deposits just the fees on Stellar.
+
+00:00:15.200 --> 00:00:20.000
+You choose the returns desk and sign the item list.
+
+00:00:20.000 --> 00:00:24.600
+Here’s a real transfer on Stellar’s test network, with a sample order.
+
+00:00:24.600 --> 00:00:27.000
+The shop deposits nine test USDC,
+
+00:00:27.000 --> 00:00:29.600
+then claims all six items came back.
+
+00:00:29.600 --> 00:00:31.400
+Nothing moves.
+
+00:00:31.400 --> 00:00:33.600
+The warehouse confirms five.
+
+00:00:33.600 --> 00:00:35.950
+Seven go back to the shop.
+
+00:00:35.950 --> 00:00:39.850
+Two stay locked for the cap that was kept.
+
+00:00:39.850 --> 00:00:44.800
+Now we close the shop session and block the Hemline site.
+
+00:00:44.800 --> 00:00:49.000
+Open the saved file. It checks the contract directly on Stellar.
+
+00:00:49.000 --> 00:00:52.000
+After the deadline, anyone can trigger payment.
+
+00:00:52.000 --> 00:00:54.980
+No one can change the recipient.
+
+00:00:54.980 --> 00:00:57.650
+Two to the creator. Zero left in escrow.
+
+00:00:57.650 --> 00:01:00.000
+Check it yourself.
