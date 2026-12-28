@@ -1,0 +1,118 @@
+{
+  "network": "TESTNET",
+  "feeAsset": "XLM",
+  "orders": [
+    {
+      "currency": "USDC",
+      "id": "17852928338120672681",
+      "calls": [
+        {
+          "kind": "quote",
+          "source": "GCBIKIKFSEUVJEL24CMIDFQGVMU5VXBFG55KMTIMSEDCIXOWIFDZ3MXZ",
+          "hash": "671c9e3c86a3c0f030010b41e9767fa9883a2e2b6f17aa38e001860b82044c50",
+          "ledger": 6483211,
+          "at": 1798439716,
+          "feeChargedStroops": "2047969"
+        },
+        {
+          "kind": "fund",
+          "source": "GAUCSQ74WJ2LTZANPNY2DJ63GVF3QC2M3Q6QUEGP66TJWY5M5XB6TYSQ",
+          "hash": "e18886a768a28b6aa9d2eda89a54fb79f13a56e9900781ed0898295f915da709",
+          "ledger": 6483218,
+          "at": 1798439751,
+          "feeChargedStroops": "2393987"
+        },
+        {
+          "kind": "settle",
+          "source": "GBBBMBZYRTMXSNQLEOESULORIIC6BBOUAQFPZ3EMSDS4KKTVZ6YDGCG6",
+          "hash": "63c8969e1b7c417ebbee53fee113a7af9d2fd4714a5d6f4d972ed40fd8ccbcc8",
+          "ledger": 6483224,
+          "at": 1798439781,
+          "feeChargedStroops": "11764"
+        },
+        {
+          "kind": "refund",
+          "source": "GCBIKIKFSEUVJEL24CMIDFQGVMU5VXBFG55KMTIMSEDCIXOWIFDZ3MXZ",
+          "hash": "14b1871668f06449c8640d187be669da2c9fe7ed04fcfedc7a61114d82265d26",
+          "ledger": 6483227,
+          "at": 1798439796,
+          "feeChargedStroops": "8746"
+        }
+      ],
+      "bySource": [
+        {
+          "source": "GCBIKIKFSEUVJEL24CMIDFQGVMU5VXBFG55KMTIMSEDCIXOWIFDZ3MXZ",
+          "role": "seller",
+          "stroops": "2056715"
+        },
+        {
+          "source": "GAUCSQ74WJ2LTZANPNY2DJ63GVF3QC2M3Q6QUEGP66TJWY5M5XB6TYSQ",
+          "role": "buyer",
+          "stroops": "2393987"
+        },
+        {
+          "source": "GBBBMBZYRTMXSNQLEOESULORIIC6BBOUAQFPZ3EMSDS4KKTVZ6YDGCG6",
+          "role": "visitor",
+          "stroops": "11764"
+        }
+      ],
+      "totalStroops": "4462466"
+    },
+    {
+      "currency": "XLM",
+      "id": "2667932223305072132",
+      "calls": [
+        {
+          "kind": "quote",
+          "source": "GBOSNJ2H55AY7RCDEXEZBIIHXB6AHKUBTJ5DWDSCH22UDTZIFW7WCPN4",
+          "hash": "1fc702d3d830d4bae730395b212524947066b483c311c0fbe585d16007748d5e",
+          "ledger": 6483102,
+          "at": 1798439171,
+          "feeChargedStroops": "2036929"
+        },
+        {
+          "kind": "fund",
+          "source": "GBEIG3JKIDBHYHMYIAJDUYI6NEBV3FGC43YGXVXXQM3DF2UI2B2H7EGO",
+          "hash": "4095382a268632b7d21e72099182758dbc43161e301746145e8a8f8ee0df950d",
+          "ledger": 6483103,
+          "at": 1798439176,
+          "feeChargedStroops": "2519443"
+        },
+        {
+          "kind": "settle",
+          "source": "GCMDT63VDJWKQGIEQICOA76Y7TE3QAAMAA43YUAVLT74KMOGNPF2KLUA",
+          "hash": "8f718842d0bff8b05b69b2886da6df40b7e289780bb1fe97cfcded420d75a32e",
+          "ledger": 6483109,
+          "at": 1798439206,
+          "feeChargedStroops": "11318"
+        },
+        {
+          "kind": "refund",
+          "source": "GBOSNJ2H55AY7RCDEXEZBIIHXB6AHKUBTJ5DWDSCH22UDTZIFW7WCPN4",
+          "hash": "f97ca30e80712e88a66850e21887d100ddb84584f10d77761cd561c1ae554c92",
+          "ledger": 6483110,
+          "at": 1798439211,
+          "feeChargedStroops": "8522"
+        }
+      ],
+      "bySource": [
+        {
+          "source": "GBOSNJ2H55AY7RCDEXEZBIIHXB6AHKUBTJ5DWDSCH22UDTZIFW7WCPN4",
+          "role": "seller",
+          "stroops": "2045451"
+        },
+        {
+          "source": "GBEIG3JKIDBHYHMYIAJDUYI6NEBV3FGC43YGXVXXQM3DF2UI2B2H7EGO",
+          "role": "buyer",
+          "stroops": "2519443"
+        },
+        {
+          "source": "GCMDT63VDJWKQGIEQICOA76Y7TE3QAAMAA43YUAVLT74KMOGNPF2KLUA",
+          "role": "visitor",
+          "stroops": "11318"
+        }
+      ],
+      "totalStroops": "4576212"
+    }
+  ]
+}
