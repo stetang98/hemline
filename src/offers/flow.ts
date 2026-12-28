@@ -9,7 +9,7 @@ import type { Terms, Notify, Tx } from '../types.ts'
 import { load } from './read.ts'
 import { isReserve, reserveTerms } from './reserve.ts'
 
-export type Draft = { currency: Currency; terms: Terms[]; feesOnly?: boolean }
+export type Draft = { currency: Currency; terms: Terms[]; feesOnly?: boolean; singleCreator?: boolean }
 export type Open = { currency: Currency; id: string; transactions: Tx[] }
 type Demo = Awaited<ReturnType<typeof prepareDemo>>
 const demo = new Map<string, Demo>()
@@ -33,6 +33,8 @@ export async function issue(
   progress: Notify,
   reserve: (o: Open) => void,
 ) {
+  if (d.singleCreator && (!d.feesOnly || d.terms.some((t) => t.bps !== 10000)))
+    throw Error('Only complete creator fees may be batched.')
   const id = randomId(),
     { currency } = d,
     contract = offers[currency].contract
@@ -45,7 +47,7 @@ export async function issue(
   const seller = wallet ?? parties!.seller
   const terms = (d.feesOnly ? reserveTerms(d.terms) : d.terms).map((t, i) => ({
     ...t,
-    creator: parties?.creators[i].address ?? t.creator,
+    creator: parties?.creators[d.singleCreator ? 0 : i].address ?? t.creator,
   }))
   if (!parties) {
     progress('Checking recipient accounts…')
@@ -133,7 +135,11 @@ export async function act(
   if (action === 'refund') {
     const seller = demo.get(id)?.seller ?? wallet
     if (!seller || seller.address !== e.quote.seller) throw Error('Only the signing store can refund.')
-    progress('Requesting a full item refund as the store…')
+    progress(
+      isReserve(e)
+        ? 'Voiding fee ' + (index + 1) + ' as the store…'
+        : 'Requesting a full item refund as the store…',
+    )
     return refund(seller, contract, id, index)
   }
   const signer = wallet ?? demo.get(id)?.visitor ?? (visitor ??= temporary())

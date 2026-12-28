@@ -4,7 +4,7 @@ import { checkEntry, type Entry } from './model.ts'
 
 /** Convert validated retail terms to creator-only obligations, in stroops. */
 export function reserveTerms(terms: Terms[]): Terms[] {
-  if (terms.length !== 2) throw Error('Expected two items for the reserve.')
+  if (terms.length < 1 || terms.length > 16) throw Error('Expected 1 to 16 fees for the reserve.')
   return terms.map((term) => {
     const commission = fee(term)
     if (commission <= 0n) throw Error('Each commission must be at least one stroop.')

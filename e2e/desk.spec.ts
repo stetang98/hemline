@@ -123,7 +123,7 @@ test('One public USDC quote across isolated store, buyer and visitor sessions', 
       .locator(selector + ',.warning,#feedback:not(:empty)')
       .first()
       .waitFor({ timeout: 95000 })
-    await expect(p.locator('.warning,#feedback:not(:empty)')).toHaveCount(0)
+    expect(await p.locator('.warning,#feedback:not(:empty)').allTextContents()).toEqual([])
   }
   try {
     await page.goto('/desk.html')

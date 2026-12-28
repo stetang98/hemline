@@ -1,3 +1,4 @@
+import { readSimulation } from '../chain/read-simulation.ts'
 import {
   Account,
   Address,
@@ -63,7 +64,10 @@ async function simulate(method: keyof typeof hints, contract: string, args: xdr.
     .addOperation(operation)
     .setTimeout(120)
     .build()
-  const sim = await request(rpc.simulateTransaction(tx))
+  const sim =
+    method === 'get' || method === 'get_quote'
+      ? await readSimulation(rpc, tx)
+      : await request(rpc.simulateTransaction(tx))
   if (!sim) throw new Error(`Testnet RPC could not simulate ${method}. Please retry.`)
   if (Api.isSimulationError(sim)) {
     const code = sim.error.match(/Error\(Contract, #\d+\)/)?.[0]

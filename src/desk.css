@@ -786,3 +786,18 @@
   align-items: center;
   gap: 3px;
 }
+
+.batch .review-lines b {
+  overflow-wrap: anywhere;
+}
+.batch input {
+  margin: 8px 0;
+  overflow: hidden;
+}
+.batch .textlink {
+  margin: 0 0 12px;
+}
+.case > [data-cmd='returns'] {
+  margin: 12px 0 0;
+  min-height: 42px;
+}

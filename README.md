@@ -32,13 +32,23 @@ No backend, environment variables, wallet or Rust installation required. Use HTT
 3. **Verify on Stellar** matches 8 calls and 7 transfers to the deployed code, token, invocation sources, authorizations, events and final order. **Test a second payout** runs 12 unsigned simulations on current state. Both actions on each closed line must return contract error 12. Network failures never count as a pass.
 4. After `npm ci`, run `npm run verify:six` for a live check, or `npm run proof` for local checks across the examples. [Receipt](evidence/six.json) · [Signed files](evidence/history/six.json) · [Verifier](scripts/verify-six.ts) · [Run another six-item example with temporary Testnet funds](scripts/six.ts)
 
+### Try six new fees in a browser
+
+1. Choose **Try six fees** on the [six-item replay](https://stetang98.github.io/hemline/desk.html?case=six). Review the six windows, then **Sign and reserve 9.00 test USDC**. Keep this tab open. It holds both the temporary store key and the mapping of private line references to fee indices.
+2. **Match returns from CSV → Use five example returns** previews 7.00 for the store. Confirm the five voids. Each one is a separate, store-authorized Testnet transaction. One failure stops the run. Confirmed transactions stand. Refresh and remove closed lines before retrying.
+3. Copy the new link to a private window. After 15 seconds from funding the visitor can release fee 6. Verify the final allocation. [A fresh browser run](https://stetang98.github.io/hemline/desk.html?asset=USDC&id=14510906326103476845&live=1) used a shuffled returns file and closed at ledger 6484100.
+
+**Bring a synthetic file.** Download the example for one creator or supply a simple unquoted CSV with 1–16 rows, up to 4 KB. Use `line_ref,fee_usdc,seconds`, unique case-sensitive IDs starting with a letter, positive fees to cents and whole seconds from 1 to 7,776,000. The demo limit is 120 test USDC. Choose windows long enough for all approvals. Amounts, recipients and deadlines become public. Keep private information out.
+
+After funding, use **Download open fees CSV**. Keep only approved returns. Preserve the header `order,line_ref,fee_usdc` and the exact order prefix. [Matching](src/offers/batch.ts) accepts reordered rows, rejects stale, duplicate or mismatched requests and rechecks each index before signing, earliest deadline first. The ledger makes the final eligibility decision. References are local labels, unverified by the contract. Store approval and customer refunds remain outside this workflow. The [browser test](e2e/batch.spec.ts) covers both a duplicate rejection and a separate release caller.
+
 ### Take a store policy from a CSV to a signed quote
 
 In [For stores](https://stetang98.github.io/hemline/store.html) click **Set minimum to 11 days**, select A104 and click **Review test quote**. Compare a full $120 payment with $15.60 in commissions. The full-quote path keeps the exact 30 and 11 days by default. For a short run, choose **Creator fees only → 1 day → 4 sec**. This explicitly switches to 120 and 44 seconds before signing. The [recorded reserve](https://stetang98.github.io/hemline/desk.html?case=reserve) released 4.80 to a creator and returned 10.80 to the store. Check it with `npm run verify:reserve`.
 
 For local data use **Save terms** and load the JSON inside **Create signed quote**. Only cents, basis points and days in row order travel with the versioned draft. IDs, product labels and refund history stay out. Imported prices are illustrative 1-to-1 test USDC amounts. The planner rounds commissions down to cents while the contract pays at seven decimals. A policy with fractional-cent fees cannot transfer silently between them. It remains available for comparison. Labels and origin are never certified on chain.
 
-The browser composer and planner handoff handle two lines. The contract and live receipt viewer support 1–16. The six-line case uses `npx tsx scripts/six.ts`. Fee-only rehearsals use a temporary store as both signer and funder and give each creator 100% of their reserved fee. A public quote is first-come, first-served. The client requires the store to be the actual funder before reporting a store-funded reserve. The contract does not bind a particular payer in advance.
+The full-payment composer and planner handoff handle two lines. Fee CSVs, the contract and the live receipt viewer support 1–16. For the scripted six-line case use `npx tsx scripts/six.ts`. Fee-only rehearsals use a temporary store as both signer and funder and give each creator 100% of their reserved fee. A public quote is first-come, first-served. The client requires the store to be the actual funder before reporting a store-funded reserve. The contract does not bind a particular payer in advance.
 
 ### Verify the full checkout without signing
 
@@ -144,6 +154,7 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
 | `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
 | `npm run proof` | Check the four signed examples and the original native XLM reference using the saved data only |
+| `LIVE_BATCH=1 npm run e2e` | Run a six-line reserve, match five returns by reference and settle from a second browser |
 | `LIVE_RESERVE=1 npm run e2e` | Run the planner, a store-funded fee reserve, a visitor payout and an independent void |
 | `LIVE_TESTNET=1 npm run e2e` | Also check deployed code, perform a two-browser checkout and verify native transfers with test funds |
 | `LIVE_OFFERS=1 npm run e2e` | Include a three-browser test USDC checkout with trustlines, exchange, separate signers, live verification and a final reload |
@@ -151,7 +162,7 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run rehearse` | Create another real Testnet order from Node. Does not replace reference evidence. |
 | `npm run format:check` | Check application and test formatting |
 
-The [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run both against native Rust and their release Wasm as shown below. Enable all three live flags together for the full browser run.
+The [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run both against native Rust and their release Wasm as shown below. Enable all four live flags together for the full browser run.
 
 The browser suite uses Chrome or Playwright Chromium. Install a browser with `npx playwright install chromium` if needed. The browser compatibility unit test reports a skip when no browser is present.
 

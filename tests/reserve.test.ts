@@ -36,7 +36,9 @@ test('sub-cent commissions keep stroop precision and a zero fee rejects the enti
   const tiny = { ...retail[0], gross: '100000', bps: 1 }
   assert.equal(reserveTerms([tiny, retail[1]])[0].gross, '10')
   assert.throws(() => reserveTerms([retail[0], { ...tiny, gross: '1' }]), /commission/)
-  assert.throws(() => reserveTerms([retail[0]]), /two items/)
+  assert.equal(reserveTerms([retail[0]]).length, 1)
+  assert.throws(() => reserveTerms([]))
+  assert.throws(() => reserveTerms(Array(17).fill(retail[0])))
 })
 
 const entry = saved as Entry

@@ -12,6 +12,7 @@ export default defineConfig({
             req.url === '/demo.mp4' ||
             req.url === '/signed.mp4' ||
             req.url === '/desk.png' ||
+            req.url === '/six.png' ||
             req.url === '/cover.png'
           )
             req.url = '/docs' + req.url
@@ -30,7 +31,7 @@ export default defineConfig({
         },
       },
       generateBundle() {
-        for (const fileName of ['cover.png', 'desk.png', 'demo.mp4', 'signed.mp4', 'overview.mp4']) {
+        for (const fileName of ['cover.png', 'desk.png', 'six.png', 'demo.mp4', 'signed.mp4', 'overview.mp4']) {
           this.emitFile({ type: 'asset', fileName, source: readFileSync('docs/' + fileName) })
         }
       },

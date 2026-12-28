@@ -6,7 +6,7 @@
 
 On November 19, 2026, [a merchant on the Shopify community forum](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041) described a six-item order with five returns and a commission still based on all six items. The merchant wanted returns reflected automatically. This is one self-report. We have no relationship with the author and cannot independently establish platform behavior.
 
-We used **only the count of items and returns**. In the [reproduction on Stellar Testnet](https://stetang98.github.io/hemline/desk.html?case=six) a store funds six commissions for one creator. Each fee can be voided independently before its cutoff. A visitor triggers the surviving payout. Our prices, identities, rate and windows are fictional. We can demonstrate the settlement step. Detecting returns and matching them to a store's records still requires an integration and store approval.
+We used **only the count of items and returns**. In the [reproduction on Stellar Testnet](https://stetang98.github.io/hemline/desk.html?case=six) a store funds six commissions for one creator. Each fee can be voided independently before its cutoff. A visitor triggers the surviving payout. Our prices, identities, rate and windows are fictional. We can demonstrate the settlement step. The store can match a CSV of approved returns by private line reference in the original tab. Automatic detection and sync with a shop would require an integration. The store still decides what qualifies.
 
 ## What established programs document
 

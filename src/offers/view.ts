@@ -67,11 +67,11 @@ function explain(e: Entry, stage: number) {
         ? [
             'Six items.',
             'Five returns.',
-            'The creator kept ' +
+            'A visitor released ' +
               kept +
-              ' USDC. The store recovered ' +
+              ' USDC to the creator. The store recovered ' +
               voids +
-              ' in fees for the five returns. Customer refunds are separate.',
+              ' in fees. Customer refunds are separate.',
           ]
         : [
             'Fees only.',
@@ -159,7 +159,7 @@ function lines(e: Entry, order: Order | undefined, sample: boolean, seller: bool
               : ''
             : button('release-' + i, 'Release', 'mini pay')
           : ''
-      return `<div class="item" data-line="${i}">${exampleItems(e) ? `<div class="photo ${i ? 'cap' : 'tote'}"><i></i></div>` : `<div class="photo numbered">0${i + 1}</div>`}
+      return `<div class="item" data-line="${i}">${exampleItems(e) ? `<div class="photo ${i ? 'cap' : 'tote'}"><i></i></div>` : `<div class="photo numbered">${String(i + 1).padStart(2, '0')}</div>`}
  <div class="product"><h3>${name(i, e)}</h3><span class="creator">${closed === 1 ? 'Creator fee voided' : reserve ? 'Creator gets full fee' : `${term.bps / 100}% creator · ${amount(fee(term))} ${e.currency}`}</span>
  <span class="timing ${closed ? 'closed' : ''}">${ic(closed ? 'Check' : 'Clock3', 14)} ${deadline}</span></div>
  <div class="price"><b>${coin(BigInt(term.gross), e.currency)}</b>${action || `<span>${status}</span>`}</div></div>`
@@ -206,10 +206,10 @@ function statement(e: Entry, order: Order | undefined, stage: number) {
  <div class="gross"><small>${money ? (isReserve(e) ? 'Store-funded fees' : 'Payment received') : 'Quoted total'}</small><strong>${coin(quoted, e.currency)}</strong></div>
  <div class="bar-chart">${money ? values.map((v, i) => `<i style="flex:${Number(v)};background:${colors[i]}"></i>`).join('') : ''}</div>
  <div class="routing">${values.map((v, i) => `<div class="leg ${i === focus && money ? 'focus' : ''}" style="--tint:${colors[i]}"><i></i><span>${labels[i]}</span><b>${amount(v)}</b></div>`).join('')}</div>
- ${comparison && comparison.cart > comparison.item ? `<div class="compare-hold">One cart deadline would still hold <b>${amount(comparison.cart)} ${e.currency}</b> for ${comparison.seconds}s.</div>` : ''}
+ ${comparison && comparison.cart > comparison.item ? `<div class="compare-hold">One cart deadline would hold <b>${amount(comparison.cart)} ${e.currency}</b> now. ${comparison.seconds}s until cutoff.</div>` : ''}
  <div class="statement-end">${shown ? external('tx', shown.hash, 'Ledger ' + shown.ledger) : 'Event history unavailable'}${button('detail', 'View proof ' + ic('ArrowUpRight', 15), 'textlink')}</div></section>`
 }
-export function scene(e: Entry, stage: number, seller: boolean, wallet: boolean) {
+export function scene(e: Entry, stage: number, seller: boolean, wallet: boolean, canImport = false) {
   const sample = stage >= 0
   const stamp = sample ? frames(e)[stage].at : now()
   const order = atFrame(e, stage)
@@ -262,7 +262,9 @@ export function scene(e: Entry, stage: number, seller: boolean, wallet: boolean)
               ]
   const controls = sample
     ? (isReserve(e)
-        ? button('example-plan', 'Try a 2-item reserve', 'primary')
+        ? e.quote.terms.length === 6
+          ? button('batch', 'Try six fees', 'primary')
+          : button('example-plan', 'Try a 2-item reserve', 'primary')
         : button('new', 'Create signed quote ' + ic('ArrowRight', 18), 'primary')) +
       button('verify', 'Verify on Stellar', 'minor')
     : !order && !expired
@@ -296,6 +298,7 @@ export function scene(e: Entry, stage: number, seller: boolean, wallet: boolean)
  <div class="deal">
  <section class="case"><div class="eyebrow"><i></i>${sample ? 'Signed escrow · Replay' : 'Soroban · Stellar Testnet'}</div>
  <h1>${top}<br><em>${bottom}</em></h1><p class="intro">${description}</p>
+  ${canImport && seller && order?.lines.some((l) => !l.status && l.unlock > stamp) ? button('returns', 'Match returns from CSV', 'primary') : ''}
  <div class="items">${sample && e.quote.terms.length === 6 ? compactLines(e, order) : lines(e, order, sample, seller, stamp)}</div>
  <div class="signing">${ic('ShieldCheck', 15)} Store ${external('account', e.quote.seller)} ${button('terms', 'Signed terms ' + ic('ArrowUpRight', 14), 'textlink')}</div>
  <div class="deal-actions">${controls}</div><div class="disclaimer">${hint}</div>

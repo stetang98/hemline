@@ -1,3 +1,4 @@
+import { readSimulation } from './read-simulation.ts'
 import {
   Account,
   Contract,
@@ -86,8 +87,11 @@ async function retrySettlement(tx: Transaction, { unlock, notify }: Settlement) 
   })
 }
 
-async function simulate(tx: Transaction, method: Method | 'get', settlement?: Settlement) {
-  let sim = await rpc.simulateTransaction(tx).catch(() => undefined)
+async function simulate(tx: Transaction, method: Method | 'get', settlement?: Settlement, retryRead = true) {
+  let sim =
+    method === 'get' && retryRead
+      ? await readSimulation(rpc, tx)
+      : await rpc.simulateTransaction(tx).catch(() => undefined)
   if (settlement && contractError(sim) === tooEarly) sim = await retrySettlement(tx, settlement)
   if (!sim) throw new Error(`Testnet RPC could not simulate ${method}. Please retry.`)
   if (Api.isSimulationError(sim)) {
@@ -117,7 +121,8 @@ export async function getOrder(contract: string, id: string, minLedger = 0): Pro
   if (!StrKey.isValidContract(contract)) throw new Error('Expected a Stellar contract address.')
   const reader = new Account(StrKey.encodeEd25519PublicKey(new Uint8Array(32)), '0')
   const call = new Contract(contract).call('get', orderId(id))
-  const sim = await simulate(builder(reader).addOperation(call).build(), 'get')
+  // After a confirmed write, confirmedOrder already retries using the minimum ledger.
+  const sim = await simulate(builder(reader).addOperation(call).build(), 'get', undefined, minLedger === 0)
   if (sim.latestLedger < minLedger) throw new Error('Testnet RPC is still catching up.')
   return decodeOrder(sim.result.retval)
 }

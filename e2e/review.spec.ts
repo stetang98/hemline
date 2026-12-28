@@ -6,7 +6,9 @@ for (const width of [320, 390, 1024, 1440]) {
     await page.route('https://**', (r) => r.abort())
     await page.goto('/desk.html')
     await expect(page.locator('.movie')).toBeInViewport()
-    await expect(page.locator('.compare-hold')).toContainText('12.00 USDC')
+    await expect(page.locator('.compare-hold')).toContainText('12.00 USDC now. 270s until cutoff.')
+    await page.locator('[data-index="3"]').click()
+    await expect(page.locator('.compare-hold')).toContainText('4.80 USDC now. 255s until cutoff.')
     await page.locator('[data-cmd=show-six]').click()
     for (const [i, expected] of [
       ['0.00', '0.00', '0.00', '0.00'],

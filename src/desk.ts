@@ -25,6 +25,8 @@ import { readPlan, type Plan } from './policy-transfer'
 import { schedule, samplePlan, basisPoints } from './policy-draft'
 import { reviewPlan } from './offers/plan'
 import { isReserve, reserveTerms } from './offers/reserve'
+import { bindBatch, matchReturns, returnFile, type Batch, type BoundBatch } from './offers/batch'
+import { batchPanel, returnPanel } from './offers/batch-panel'
 import sampleCSV from './orders.csv?raw'
 
 import six from '../evidence/six.json' with { type: 'json' }
@@ -36,6 +38,7 @@ const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySele
 const app = $('#desk'),
   sheet = $<HTMLDialogElement>('#sheet'),
   notice = $('#notice')
+const batches = new Map<string, BoundBatch>()
 const records = new Map<string, Open>()
 let wallet: Signer | undefined, flow: typeof import('./offers/flow') | undefined
 let entry = samples.USDC,
@@ -79,7 +82,7 @@ function paint() {
     <h1>${working ? 'Reading order…' : 'Order unavailable'}</h1>
     <p>${safe(message)}</p>
     ${working ? '' : '<div class="deal-actions">' + button('retry-link', 'Retry', 'primary') + button('library', 'Find an order') + button('sample-USDC', 'Open USDC replay') + '</div>'}</section>`
-  } else app.innerHTML = scene(entry, stage, owned(), !!wallet)
+  } else app.innerHTML = scene(entry, stage, owned(), !!wallet, batches.has(key(entry)))
   document.querySelectorAll<HTMLAnchorElement>('header a').forEach((a) => {
     a.target = flow?.hasKeys() ? '_blank' : '_self'
   })
@@ -326,14 +329,17 @@ file.onchange = async () => {
     if (sheet.open && sheet.firstChild === previous) report(error)
   }
 }
-function issue(currency: Currency, terms: Terms[], actor?: Signer, feesOnly = false) {
+function issue(currency: Currency, terms: Terms[], actor?: Signer, feesOnly = false, batch?: Batch) {
   if (!actor && currency === 'USDC' && total(feesOnly ? reserveTerms(terms) : terms) > demoLimit)
     throw Error('Use a total up to ' + limitText + ' USDC for the demo.')
   void task(async () => {
     progress('Connecting to Stellar Testnet…')
     flow ??= await import('./offers/flow')
-    const e = await flow.issue({ currency, terms, feesOnly }, actor, progress, (o) => records.set(key(o), o))
+    const e = await flow.issue({ currency, terms, feesOnly, singleCreator: !!batch }, actor, progress, (o) =>
+      records.set(key(o), o),
+    )
     show(e)
+    if (batch) batches.set(key(e), bindBatch(batch, e))
   })
 }
 function newQuote(draft?: Terms[]) {
@@ -385,6 +391,45 @@ async function submit(action: 'pay' | 'refund' | 'release', index: number, demo 
     const o = { currency: e.currency, id: e.id, transactions }
     records.set(key(o), o)
     await refresh(o)
+  })
+}
+async function voidBatch(b: BoundBatch, text: string) {
+  const original = entry
+  await task(async () => {
+    let confirmed = 0
+    let current = original
+    flow ??= await import('./offers/flow')
+    try {
+      progress('Checking the reserve on Stellar…')
+      await refresh(original)
+      current = entry
+      const ids = matchReturns(b, current, text, Math.floor(Date.now() / 1000))
+      for (const i of ids) {
+        matchReturns(b, current, returnFile(b, [i]), Math.floor(Date.now() / 1000))
+        const tx = await flow.act(current, 'refund', i, undefined, (s) =>
+          progress(confirmed + 1 + ' of ' + ids.length + ' · ' + s),
+        )
+        confirmed++
+        const next = {
+          currency: current.currency,
+          id: current.id,
+          transactions: txList(current.transactions, [tx]),
+        }
+        records.set(key(current), next)
+        await refresh(next)
+        current = entry
+        if (current.order?.lines[i].status !== 1) throw Error('Void not visible yet.')
+      }
+      notify(confirmed + (confirmed === 1 ? ' fee' : ' fees') + ' voided to the store.')
+    } catch (err) {
+      const known = records.get(key(original))
+      if (known) await refresh(known).catch(() => undefined)
+      throw Error(
+        confirmed +
+          ' confirmed in this run. Refresh before retrying. ' +
+          (err instanceof Error ? err.message : 'Check the receipt.'),
+      )
+    }
   })
 }
 function command(cmd: string, b: HTMLElement) {
@@ -451,6 +496,11 @@ function command(cmd: string, b: HTMLElement) {
       return
     }
   }
+  if (cmd === 'batch')
+    return batchPanel({ sheet, modal, report }, (b) => issue('USDC', b.terms, undefined, true, b))
+  const batch = batches.get(key(entry))
+  if (cmd === 'returns' && batch && !isSample() && owned())
+    return returnPanel({ sheet, modal, report }, batch, entry, (text) => void voidBatch(batch, text))
   if (cmd === 'new') return newQuote()
   if (cmd === 'guide')
     return modal(

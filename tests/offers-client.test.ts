@@ -365,3 +365,14 @@ test('stalled RPCs stop before signing or report the pending local hash after su
   await pending
   assert.equal(send.mock.callCount(), 1)
 })
+
+test('Missing read responses retry within a single time budget and never sign', async (t) => {
+  const { simulate, send } = offline(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1800000000000 })
+  simulate.mock.mockImplementation(() => new Promise<never>(() => {}))
+  const read = assert.rejects(readQuote(contract, id), /could not simulate/)
+  t.mock.timers.tick(12000)
+  await read
+  assert.equal(simulate.mock.callCount(), 1)
+  assert.equal(send.mock.callCount(), 0)
+})

@@ -11,7 +11,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
-import { destination, join, start } from '../src/chain.ts'
+import { destination, join, start, read } from '../src/chain.ts'
 import type { Order, Receipt, Session } from '../src/types.ts'
 
 const contract = StrKey.encodeContract(new Uint8Array(32).fill(9))
@@ -246,4 +246,27 @@ test('a competing release during catchup refreshes the order without claiming it
   assert.deepEqual(session.receipt.actions, [])
   assert.equal(sent.length, 0)
   assert.deepEqual(simulated, ['settle', 'settle', 'get'])
+})
+
+test('A guest recovers a dropped read without sending or retrying a contract error', async (t) => {
+  const order: Order = {
+    buyer: account(1),
+    seller: account(2),
+    opened,
+    lines: [{ creator: account(3), gross: basket[0].gross, bps: 1000, unlock, status: 0 }],
+  }
+  const send = t.mock.method(Server.prototype, 'sendTransaction', async () => {
+    throw Error('unexpected write')
+  })
+  let n = 0
+  t.mock.method(Server.prototype, 'simulateTransaction', async () => {
+    n++
+    if (n === 1) throw Error('network interrupted')
+    if (n === 2) return { latestLedger: 900, result: { retval: wire(order) } }
+    return { error: 'Error(Contract, #10)' }
+  })
+  assert.deepEqual(await read(contract, '1'), order)
+  await assert.rejects(read(contract, '1'), /#10/)
+  assert.equal(n, 3)
+  assert.equal(send.mock.callCount(), 0)
 })
