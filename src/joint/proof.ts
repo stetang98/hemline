@@ -2,10 +2,13 @@ import { Address, Networks, StrKey, nativeToScVal, scValToBigInt, xdr } from '@s
 import { Api, Server } from '@stellar/stellar-sdk/rpc'
 import { orderId } from '../chain/codec.ts'
 import { assetFor, check, checkSignature, checkStep, references } from '../offers/trail-replay.ts'
-import type { RecordJoint, Step } from './types.ts'
+import type { RecordJoint } from './types.ts'
 
 const usdc = assetFor('USDC')
 const token = usdc.contractId(Networks.TESTNET)
+const xlm = assetFor('XLM').contractId(Networks.TESTNET)
+const { transactionEventStageBeforeAllTxs: debitStage, transactionEventStageAfterAllTxs: refundStage } =
+  xdr.TransactionEventStage
 const prices = [10_000_000n, 12_000_000n, 14_000_000n, 16_000_000n, 18_000_000n, 20_000_000n]
 const windows = [300, 300, 300, 300, 300, 45]
 const { scvSymbol: symbol, scvU32: u32, scvU64: u64, scvVec: vec } = xdr.ScVal
@@ -40,13 +43,20 @@ function transfer(from: xdr.ScVal, to: xdr.ScVal, value: xdr.ScVal) {
   return event(token, [symbol('transfer'), from, to, xdr.ScVal.scvString(usdc.toString())], value)
 }
 
-// Fix the entire sample independently of the RPC response, including the one-sided sixth vote.
-export function scenario(contract: string, { id, pool, steps }: RecordJoint) {
+type Variant = 'joint' | 'mandate'
+
+// Select the required sequence independently of the supplied record and RPC response.
+export function scenario(contract: string, { id, pool, steps }: RecordJoint, variant: Variant = 'joint') {
   const key = orderId(id)
-  check(StrKey.isValidContract(contract) && contract !== token, 'Invalid joint contract.')
-  check(Array.isArray(steps) && steps.length === 4, 'Expected four joint transactions.')
+  check(StrKey.isValidContract(contract) && contract !== token && contract !== xlm, 'Invalid joint contract.')
+  const nominated = variant === 'mandate'
+  check(
+    Array.isArray(steps) && steps.length === (nominated ? 5 : 4),
+    nominated ? 'Expected five mandate transactions.' : 'Expected four joint transactions.',
+  )
   const refs = references(steps)
-  const visitor = steps[3].source
+  const [funding, storeVote, deskVote, release] = refs.slice(-4)
+  const visitor = steps[steps.length - 1].source
   const parties = [pool.store, pool.desk, pool.creator, visitor]
   check(
     new Set(parties).size === 4 && parties.every((s) => StrKey.isValidEd25519PublicKey(s)),
@@ -58,14 +68,14 @@ export function scenario(contract: string, { id, pool, steps }: RecordJoint) {
     'Unexpected joint fees.',
   )
   check(
-    opened === refs[0].at &&
+    opened === funding.at &&
       Array.isArray(cutoffs) &&
       cutoffs.length === windows.length &&
       windows.every((w, i) => Number.isSafeInteger(cutoffs[i]) && cutoffs[i] === opened + w),
     'Unexpected joint opening time or cutoffs.',
   )
   check(
-    refs[1].at < cutoffs[5] && refs[2].at < cutoffs[0] && refs[3].at >= cutoffs[5],
+    storeVote.at < cutoffs[5] && deskVote.at < cutoffs[0] && release.at >= cutoffs[5],
     'Joint approval or release violates its cutoff.',
   )
   check(
@@ -78,10 +88,10 @@ export function scenario(contract: string, { id, pool, steps }: RecordJoint) {
   const total = amount(90_000_000n)
   const refund = amount(70_000_000n)
   const payout = amount(20_000_000n)
-  const names = { reserve: 'reserved', approve: 'approved', release: 'released' }
+  const names = { nominate: 'nominated', reserve: 'reserved', approve: 'approved', release: 'released' }
 
   function expected(
-    kind: Step['kind'],
+    kind: keyof typeof names,
     source: string,
     mask: number,
     args: xdr.ScVal[],
@@ -101,12 +111,13 @@ export function scenario(contract: string, { id, pool, steps }: RecordJoint) {
     return { kind, source, mask, invocation, root, events: payment ? [payment, custom] : [custom] }
   }
 
-  return [
+  const terms = [vec(prices.map(amount)), vec(windows.map(u32))]
+  const plan = [
     expected(
       'reserve',
       pool.store,
       0,
-      [store, desk, creator, vec(prices.map(amount)), vec(windows.map(u32))],
+      [store, desk, creator, ...terms],
       { store, desk, creator, total, opened: u64(BigInt(opened)) },
       transfer(store, escrow, total),
     ),
@@ -132,7 +143,20 @@ export function scenario(contract: string, { id, pool, steps }: RecordJoint) {
       { mask: u32(32), amount: payout, creator },
       transfer(escrow, creator, payout),
     ),
-  ].map((expected, i) => {
+  ]
+  if (nominated) {
+    const expires = BigInt(refs[0].at) + 3600n
+    check(opened >= refs[0].at && opened < expires, 'Funding outside the mandate validity period.')
+    plan.unshift(
+      expected('nominate', pool.creator, 0, [creator, store, desk, ...terms], {
+        creator,
+        store,
+        desk,
+        expires: u64(expires),
+      }),
+    )
+  }
+  return plan.map((expected, i) => {
     const { kind, source, mask } = steps[i]
     check(
       kind === expected.kind && source === expected.source && mask === expected.mask,
@@ -225,30 +249,31 @@ async function lookup(server: Server, expected: Expected) {
 
   // XLM fees are transaction-level debits less refunds, separate from the USDC contract events.
   const { feeCharged } = r.resultXdr
+  const bid = BigInt(step.envelope.fee)
+  check(
+    transactionEventsXdr.length === meta.v4.events.length &&
+      (transactionEventsXdr.length === 1 || transactionEventsXdr.length === 2),
+    'Incorrect Testnet fee events.',
+  )
   const net = transactionEventsXdr.reduce((sum, entry, i) => {
-    const { topics, data } = entry.event.body.value
+    const { data } = entry.event.body.value
     check(
       entry.equals(meta.v4.events[i]) &&
-        topics.length === 2 &&
-        topics[0].equals(symbol('fee')) &&
-        topics[1].equals(address(source)) &&
+        entry.stage === (i === 0 ? debitStage : refundStage) &&
+        entry.event.equals(event(xlm, [symbol('fee'), address(source)], data)) &&
         data.type === 'scvI128',
       'Incorrect Testnet fee events.',
     )
-    return sum + scValToBigInt(data)
+    const charge = scValToBigInt(data)
+    check(i === 0 ? charge > 0n && charge <= bid : charge < 0n, 'Incorrect Testnet fee events.')
+    return sum + charge
   }, 0n)
-  check(
-    meta.v4.events.length === transactionEventsXdr.length &&
-      feeCharged > 0n &&
-      feeCharged <= BigInt(step.envelope.fee) &&
-      feeCharged === net,
-    'Testnet fee mismatch.',
-  )
+  check(feeCharged > 0n && feeCharged === net, 'Testnet fee mismatch.')
   return { ...step, latestLedger, applicationOrder, fee: feeCharged.toString() }
 }
 
-export async function readJointHistory(contract: string, record: RecordJoint) {
-  const plan = scenario(contract, record)
+export async function readJointHistory(contract: string, record: RecordJoint, variant: Variant = 'joint') {
+  const plan = scenario(contract, record, variant)
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12_000 })
   check(
     (await server.getNetwork().catch(unavailable)).passphrase === Networks.TESTNET,
