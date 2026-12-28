@@ -46,6 +46,7 @@
           <button type="button" data-case="disagree" aria-pressed="true">Six claimed, five received</button>
           <button type="button" data-case="agree" aria-pressed="false">Both report five</button
           ><button type="button" data-case="late" aria-pressed="false">One arrives late</button>
+          <button type="button" data-case="offset" aria-pressed="false">Same total, different fees</button>
         </div>
         <button id="choose" type="button" class="solid" aria-controls="files" aria-expanded="false">
           Compare two CSVs
@@ -67,6 +68,17 @@
           ><a href="#" id="desk-example" download="warehouse-receipts.csv">Desk template ↓</a
           ><button id="clear" type="button" class="quiet">Clear both files</button>
         </div>
+        <details>
+          <summary>Already have a payout schedule?</summary>
+          <p>
+            Append <code>scheduled_usd</code> to the store header and provide each fee’s scheduled payout,
+            from zero to the full fee. The comparison flags each difference even when the totals agree.
+          </p>
+          <div class="r-links">
+            <a href="#" id="store-offset" download="scheduled.csv">Store with schedule ↓</a
+            ><a href="#" id="desk-offset" download="scheduled-desk.csv">Matching desk file ↓</a>
+          </div>
+        </details>
         <small
           >Simple unquoted UTF-8 CSV · 10,000 rows and 2 MB per file · USD fees, one unit per line. Day 0 is
           the funding date. Both events must precede the deadline. Files stay in this tab. Downloads remain on
@@ -206,6 +218,14 @@
             <a href="https://apps.shopify.com/reviews/2140876">Read the March review ↗</a>
           </article>
         </div>
+        <p>
+          <b>Why check a separate source?</b> In a different sector,
+          <a href="https://www.rgis.co.uk/wp-content/uploads/2025/12/Seasonal-Returns-Verification-EN.pdf"
+            >RGIS reported</a
+          >
+          counting 15.6% fewer units than retailers declared during a seasonal food returns audit. That
+          finding cannot estimate affiliate disputes.
+        </p>
         <p>
           <b>Our own check found no fit.</b> All 14 orders had one SKU. We saw no nonzero commission or refund
           fields. There is no merchant pilot or proof of willingness to fund escrow.

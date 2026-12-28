@@ -368,3 +368,17 @@
     font-size: 11px;
   }
 }
+
+.review .shift {
+  display: block;
+  font-weight: 700;
+  color: #933511;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.review input:read-only {
+  background: #f5f5ee;
+}
+#why > p:last-child {
+  margin-top: 12px;
+}

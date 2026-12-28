@@ -1152,3 +1152,16 @@ form + .textlink {
     bottom: 0;
   }
 }
+
+.latest-feature {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  padding: 10px 12px;
+  background: #e8efdb;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 630;
+  text-align: center;
+}

@@ -15,7 +15,7 @@ const display = (id: string, v: string) => {
 const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 const usd = (cents: number) => fmt.format(cents / 100)
 type Report = ReturnType<typeof reconcile>
-type Mode = 'disagree' | 'agree' | 'late' | 'private'
+type Mode = 'offset' | 'disagree' | 'agree' | 'late' | 'private'
 const labels = {
   matched: 'Match',
   storeOnly: 'Claim only',
@@ -31,6 +31,11 @@ let report: Report | undefined,
   revision = 0
 const examples = [...document.querySelectorAll<HTMLButtonElement>('[data-case]')]
 function sample(kind: Mode) {
+  if (kind === 'offset')
+    return [
+      'order,line,fee_usd,window_days,claim_day,scheduled_usd\nB1,F1,5.00,14,2,5.00\nB2,F2,5.00,14,,0.00\n',
+      'order,line,receipt_day\nB2,F2,\nB1,F1,4\n',
+    ] as const
   const shop = ['order,line,fee_usd,window_days,claim_day']
   const desk = ['order,line,receipt_day']
   fixed.pool.fees.forEach((stroops, i) => {
@@ -43,10 +48,13 @@ function sample(kind: Mode) {
   return [shop.join('\n') + '\n', desk.join('\n') + '\n'] as const
 }
 
+function difference(r: Report['rows'][number]) {
+  return r.scheduled === undefined ? 0 : (r.status === 'matched' ? 0 : r.fee) - r.scheduled
+}
 function drawTable() {
   if (!report) return
   const rows = filtered
-    ? report.rows.filter((r) => r.status !== 'matched' && r.status !== 'clear')
+    ? report.rows.filter((r) => (r.status !== 'matched' && r.status !== 'clear') || difference(r) !== 0)
     : report.rows
   const start = page * pageSize,
     slice = rows.slice(start, start + pageSize)
@@ -55,7 +63,7 @@ function drawTable() {
     slice
       .map(
         (r) =>
-          `<tr><th scope="row">${safe(r.line)}<small>${safe(r.order)} · D${r.window}</small></th><td>${usd(r.fee)}</td><td>${when(r.claim)}</td><td>${when(r.receipt)}</td><td><span class="${r.status}">${labels[r.status]}</span></td></tr>`,
+          `<tr><th scope="row">${safe(r.line)}<small>${safe(r.order)} · D${r.window}</small></th><td>${usd(r.fee)}</td><td>${when(r.claim)}</td><td>${when(r.receipt)}</td><td><span class="${r.status}">${labels[r.status]}</span>${difference(r) ? `<small class="shift">${difference(r) > 0 ? '+' : '−'}${usd(Math.abs(difference(r)))}</small>` : ''}</td></tr>`,
       )
       .join('') || '<tr><td colspan="5">No exceptions in these rows.</td></tr>'
   el('pages').hidden = rows.length <= pageSize
@@ -85,7 +93,7 @@ function compare() {
     display(
       'delta',
       (change === 0
-        ? 'The payouts agree.'
+        ? 'Batch totals agree. Check individual lines.'
         : `${usd(Math.abs(change))} ${change > 0 ? 'less' : 'more'} would go to the creator. `) +
         ' ' +
         effect +
@@ -133,14 +141,25 @@ function draw(r: Report) {
       ? `Review ${checks.join(', ')}. The creator keeps these fees under this rule.`
       : 'Both exports agree. A second signature would make no difference to these cancellations.',
   )
+  const c = r.comparison
+  field('scheduled').readOnly = !!c
+  if (c)
+    display(
+      'advice',
+      c.changes === 0
+        ? 'All scheduled lines match this rule. Review any missing or late evidence separately.'
+        : `Compared with the scheduled amounts, ${c.changes} fees change. ${usd(c.lower)} less on some lines and ${usd(c.higher)} more on others. The table shows each change from schedule.`,
+    )
   el('proof').hidden = mode !== 'disagree'
   display(
     'caption',
-    demo
-      ? 'Illustration · The fees mirror our Testnet amounts. Dates are fictional. Keeping the payout unchanged pays $9.00. Canceling the entire order pays $0.00. Five timely matches leave $2.00 for the creator.'
-      : 'Local projection only · The totals assume all windows have closed. The example on Stellar is separate. Check the agreement and each exception with the other party.',
+    mode === 'offset'
+      ? 'Illustration · Two $5 fees, two orders. One returned line is still scheduled for payment. One unclaimed line has no scheduled fee. Checking only the $5 batch total misses both.'
+      : demo
+        ? 'Illustration · The fees mirror our Testnet amounts. Dates are fictional. Keeping the payout unchanged pays $9.00. Canceling the entire order pays $0.00. Five timely matches leave $2.00 for the creator.'
+        : 'Local projection only · The totals assume all windows have closed. The example on Stellar is separate. Check the agreement and each exception with the other party.',
   )
-  field('scheduled').value = demo ? '9.00' : ''
+  field('scheduled').value = c ? (c.scheduled / 100).toFixed(2) : demo ? '9.00' : ''
   field('costs').value = demo ? '0.00' : ''
   el('results').hidden = false
   drawTable()
@@ -195,6 +214,9 @@ async function read() {
 }
 for (const b of examples) b.onclick = () => select(b.dataset.case as Mode)
 el('choose').onclick = () => select(mode === 'private' ? 'disagree' : 'private')
+for (const [i, k] of ['store', 'desk'].entries())
+  (el(k + '-offset') as HTMLAnchorElement).href =
+    'data:text/csv;charset=utf-8,' + encodeURIComponent(sample('offset')[i])
 el('clear').onclick = () => select('private')
 for (const [i, key] of ['shop', 'desk'].entries()) {
   field(key).onchange = read
@@ -233,6 +255,7 @@ el('save').onclick = () => {
         'late_cents',
         'clear_cents',
         'creator_cents',
+        ...(r.comparison ? ['scheduled_cents', 'changed_lines', 'lower_cents', 'higher_cents'] : []),
       ],
       [
         mode === 'private' ? 'Imported' : 'Fictional-' + mode,
@@ -246,6 +269,9 @@ el('save').onclick = () => {
         r.late,
         r.clear,
         r.total - r.matched,
+        ...(r.comparison
+          ? [r.comparison.scheduled, r.comparison.changes, r.comparison.lower, r.comparison.higher]
+          : []),
       ],
     ]),
   )

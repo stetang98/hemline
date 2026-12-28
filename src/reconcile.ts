@@ -6,6 +6,7 @@ type ShopLine = {
   fee: number
   window: number
   claim: number | null
+  scheduled?: number
 }
 
 type Report = {
@@ -18,6 +19,7 @@ type Report = {
   clear: number
   orders: number
   mixed: number
+  comparison?: { scheduled: number; lower: number; higher: number; changes: number }
 }
 
 const headers = {
@@ -36,7 +38,8 @@ function parse<T>(csv: string, source: keyof typeof headers, read: (cells: strin
   // Limit both splits before allocating arrays. Allow a BOM and one final record separator.
   const lines = csv.replace(/^\uFEFF/, '').split(/\r?\n/, maxRows + 3)
   if (lines.at(-1) === '') lines.pop()
-  const header = headers[source]
+  const header =
+    source === 'Shop' && lines[0] === headers.Shop + ',scheduled_usd' ? lines[0] : headers[source]
   if (lines[0] !== header) throw new Error(`${source} CSV must start with the exact header ${header}.`)
   if (lines.length < 2 || lines.length > maxRows + 1)
     throw new Error(`${source} CSV requires 1 to 10,000 data rows.`)
@@ -85,11 +88,25 @@ function classify({ claim, window }: ShopLine, receipt: number | null): Status {
 
 /** One unit per order/line in each export. Days start at funding. Fees and status totals are USD cents. */
 export function reconcile(shopCSV: string, deskCSV: string): Report {
-  const shop = parse(shopCSV, 'Shop', ([order, line, price, days, claim], where) => {
+  const shop = parse(shopCSV, 'Shop', ([order, line, price, days, claim, scheduled], where) => {
     const window = Number(days)
     if (!/^\d+$/.test(days) || window < 1 || window > 90)
       throw new Error(`${where} needs whole window_days from 1 to 90.`)
-    return { order, line, fee: cents(price, where), window, claim: day(claim, where, 'claim_day') }
+    const row: ShopLine = {
+      order,
+      line,
+      fee: cents(price, where),
+      window,
+      claim: day(claim, where, 'claim_day'),
+    }
+    if (scheduled !== undefined) {
+      const parts = /^(\d+)(?:\.(\d{1,2}))?$/.exec(scheduled)
+      const amount = parts ? Number(parts[1] + (parts[2] ?? '').padEnd(2, '0')) : NaN
+      if (!Number.isInteger(amount) || amount < 0 || amount > row.fee)
+        throw Error(where + ' needs scheduled_usd between 0 and fee_usd with up to two decimal places.')
+      row.scheduled = amount
+    }
+    return row
   })
   const desk = parse(deskCSV, 'Desk', (cells, where) => day(cells[2], where, 'receipt_day'))
 
@@ -113,6 +130,14 @@ export function reconcile(shopCSV: string, deskCSV: string): Report {
     report.rows.push({ ...row, receipt, status })
     report.total += row.fee
     report[status] += row.fee
+    if (row.scheduled !== undefined) {
+      const c = (report.comparison ??= { scheduled: 0, lower: 0, higher: 0, changes: 0 })
+      const change = (status === 'matched' ? 0 : row.fee) - row.scheduled
+      c.scheduled += row.scheduled
+      if (change !== 0) c.changes++
+      if (change < 0) c.lower -= change
+      else c.higher += change
+    }
     const statuses = orders.get(row.order) ?? new Set<Status>()
     statuses.add(status)
     orders.set(row.order, statuses)
