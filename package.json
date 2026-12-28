@@ -13,18 +13,20 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@stellar/stellar-sdk": "17.5.0",
     "@fontsource-variable/dm-sans": "^5.2.5",
-    "@fontsource/ibm-plex-mono": "^5.2.5",
     "@fontsource-variable/fraunces": "^5.2.5",
+    "@fontsource/ibm-plex-mono": "^5.2.5",
+    "@stellar/stellar-sdk": "17.5.0",
+    "buffer": "^6.0.3",
     "lucide": "^0.562.0",
-    "buffer": "^6.0.3"
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
-    "vite": "^7.2.0",
-    "typescript": "^5.9.3",
-    "tsx": "^4.20.0",
+    "@playwright/test": "^1.57.0",
     "@types/node": "^24.0.0",
-    "@playwright/test": "^1.57.0"
+    "@types/qrcode": "^1.5.6",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.0"
   }
 }

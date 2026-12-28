@@ -1,0 +1,7 @@
+# Visual credits
+
+`public/goods.png` is an original generated e-commerce illustration for this demo, made with OpenAI's built-in image generation tool. These are fictitious goods, not an endorsement, partner storefront or sale. The two items use one transparent sprite.
+
+## Generation prompt
+
+Create one wide ecommerce product cutout sprite sheet in 2:1 landscape aspect. Exactly two separate isolated photographed items, each centered within its own square half. Transparent background everywhere. Left square: an upright, striking burnt orange vermilion duck canvas everyday tote bag, two short matching broad loop handles, one generous exterior pocket, white topstitching, subtly weathered weave, small cream sewn label with a simple dark three slanted parallel stripe mark. Slightly turned so front and a little right gusset are visible. Right square: a dark pine forest green cotton baseball cap, left-facing brim, rich stitching detail, gently worn twill, cream embroidered logo of three slanted stripes on front. High-end editorial independent design shop packshot, tactile woven fabric texture, real slightly imperfect folds, one oversized softbox from top left. The two items are nearly the same visual scale; tote fills 84 percent of canvas height, cap fills 82 percent of right square's width. At least 10% clear space between the objects with NO overlap. Separate isolated products. No letters or words, no people, no floor, no scenery, no hangers, no divider, no drop shadows. Transparent alpha.

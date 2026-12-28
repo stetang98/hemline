@@ -1,0 +1,17 @@
+{
+  "network": "TESTNET",
+  "protocolVersion": 30,
+  "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "contract": "CAOX5EZWLRCY2QE2EEZJLKBSQFZ62KWR7N4HXC6PKTS4EEQI3DBAMH5E",
+  "wasmSha256": "2570d0ec925357b2d3288d48f5ea4faa95d31c569248a7acde445f9e5991517e",
+  "upload": {
+    "hash": "f7571cd1e88b0538c8edf4e431ce6c7ffbf628aac88494f06d3d480abed88d5f",
+    "ledger": 6481767,
+    "at": "1798432496"
+  },
+  "deploy": {
+    "hash": "08ed3977ec3a522ca1f8b88a78f70b226381782237ccee3baf8615c69f36e44b",
+    "ledger": 6481768,
+    "at": "1798432501"
+  }
+}
