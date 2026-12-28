@@ -13,7 +13,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
-import { nominate, probeDesk, readMandate, reserve } from '../src/joint/client.ts'
+import { nominate, probeDesk, probeDuplicate, readMandate, reserve } from '../src/joint/client.ts'
 import type { Mandate } from '../src/joint/types.ts'
 import { temporary } from '../src/offers/accounts.ts'
 
@@ -299,4 +299,16 @@ test('missing, mismatched, used or expired mandate errors never reach the store 
   }
   assert.equal(pay.mock.callCount(), 0)
   assert.equal(send.mock.callCount(), 0)
+})
+
+test('an identical funded reserve reports only duplicate #4 and never passes for mismatch #17', async (t) => {
+  const { simulate, send, sign, pay } = offline(t)
+  simulate.mock.mockImplementationOnce(async () => ({
+    latestLedger: 101,
+    error: 'HostError: Error(Contract, #4)',
+  }))
+  assert.deepEqual(await probeDuplicate(contract, id, m), { ledger: 101, code: 4 })
+  checkCall(simulate.mock.calls[0].arguments[0], m.store, 'reserve', reservation(m.desk))
+  await assert.rejects(probeDuplicate(contract, id, m))
+  assert.equal(send.mock.callCount() + sign.mock.callCount() + pay.mock.callCount(), 0)
 })

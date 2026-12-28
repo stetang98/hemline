@@ -8,6 +8,8 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, _, next) => {
           if (
+            req.url === '/mandate.mp4' ||
+            req.url === '/mandate.png' ||
             req.url === '/joint.mp4' ||
             req.url === '/joint.png' ||
             req.url === '/overview.mp4' ||
@@ -34,6 +36,8 @@ export default defineConfig({
       },
       generateBundle() {
         for (const fileName of [
+          'mandate.mp4',
+          'mandate.png',
           'joint.mp4',
           'joint.png',
           'cover.png',
@@ -50,7 +54,13 @@ export default defineConfig({
   ],
   build: {
     rollupOptions: {
-      input: { main: 'index.html', joint: 'joint.html', store: 'store.html', desk: 'desk.html' },
+      input: {
+        main: 'index.html',
+        mandate: 'mandate.html',
+        joint: 'joint.html',
+        store: 'store.html',
+        desk: 'desk.html',
+      },
     },
     license: { fileName: 'dependencies.md' },
     target: 'es2022',

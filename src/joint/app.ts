@@ -1,3 +1,8 @@
+import { card, work, example, pin, labels, signedTerms, startInfo, handoff, type Keys } from '../mandate/view'
+import type { Seat } from '../mandate/session'
+import type { Mandate } from './types'
+import mandateDeployment from '../mandate/deployment'
+import '../mandate/choice.css'
 import { warehouseFile, received } from './returns'
 import '../style.css'
 import './board.css'
@@ -26,6 +31,11 @@ import single from '../../evidence/store-all.json' with { type: 'json' }
 import type { Entry } from '../offers/model'
 import receipt from '../../evidence/joint-order.json' with { type: 'json' }
 
+const choice = document.body.dataset.choice === 'creator'
+let seat: Seat | undefined,
+  keys: Keys = {},
+  draft = '',
+  invitation: Mandate | undefined
 const record = receipt as RecordJoint
 const snapshots = frames(record)
 const board = document.querySelector<HTMLElement>('#board')!
@@ -35,7 +45,7 @@ const now = () => Math.floor(Date.now() / 1000)
 type Action = 'store' | 'desk' | 'release'
 type Runtime = typeof import('./live')
 let api: Runtime | undefined,
-  stage = 3,
+  stage = choice ? 4 : 3,
   projection = 31,
   id = '',
   pool: Pool | undefined
@@ -46,10 +56,16 @@ let deskKey = '',
   stamp = '',
   timer = 0
 const calls: Step[] = []
-const runtime = async () => (api ??= await import('./live'))
+const runtime = async () => {
+  if (!api) {
+    api = await import('./live')
+    if (choice) api.useMandate({})
+  }
+  return api
+}
 const current = () => pool ?? snapshots[stage]
 const field = (q: string) => dialog.querySelector<HTMLInputElement>(q)!.value.trim()
-const sameTab = () => !!(id || deskKey)
+const sameTab = () => !!(id || deskKey || seat)
 const replace = (suffix: string) => history.replaceState(null, '', location.pathname + suffix)
 const warn = (e: unknown) => (e instanceof Error ? e.message : 'Unable to contact Stellar. Try again.')
 function modal(title: string, html: string) {
@@ -153,7 +169,7 @@ function drawLive(p: Pool) {
        calls
          .map(
            (t) =>
-             `<div class="call"><div><b>${t.kind === 'reserve' ? 'Store funded' : t.kind === 'release' ? 'Creator paid' : t.source === p.store ? 'Store approval' : 'Desk approval'}</b>${link('tx', t.hash, 'Ledger ' + t.ledger)}</div><small>${link('account', t.source)} · ${
+             `<div class="call"><div><b>${t.kind === 'nominate' ? 'Creator nominated desk' : t.kind === 'reserve' ? 'Store funded' : t.kind === 'release' ? 'Creator paid' : t.source === p.store ? 'Store approval' : 'Desk approval'}</b>${link('tx', t.hash, 'Ledger ' + t.ledger)}</div><small>${link('account', t.source)} · ${
                t.kind === 'reserve'
                  ? 'All fees'
                  : 'Lines ' +
@@ -176,6 +192,7 @@ function draw() {
   if (pool) drawLive(pool)
   else if (id)
     board.innerHTML = `<section class="startdesk"><div class="micro">Testnet order</div><h1>Order unavailable.</h1><p>Check the order number and the network.</p>${btn('refresh', 'Read again', 'solid')} ${btn('replay', 'Recorded example')}</section>`
+  else if (choice) board.innerHTML = seat ? work(seat, keys, draft, invitation) : card(stage)
   else if (new URLSearchParams(location.search).has('desk')) drawDesk()
   else {
     board.innerHTML = payoutProof(record, stage, snapshots[stage])
@@ -350,6 +367,144 @@ function updateDecision() {
     ' test USDC would move now to the ' +
     (pending === 'release' ? 'creator.' : 'store. Deadlines use ledger time.')
 }
+async function showInspection(live: boolean) {
+  modal(
+    'Creator-selected desk',
+    `<div class="micro">Recorded Testnet order · All five calls</div>
+ <div id="result" role="status">Checking ${live ? 'Stellar Testnet' : 'saved signatures'}…</div>
+ ${btn(live ? 'mandate-local' : 'mandate-live', live ? 'Check saved signatures' : 'Verify on Stellar')}
+ ${example.steps.map((s, i) => `<div class="call"><div><b>${labels[i]}</b>${link('tx', s.hash, 'Ledger ' + s.ledger)}</div><small>${link('account', s.source)} · ${i ? '+' + (s.at - example.steps[0].at) + 's' : 'Signed'}</small></div>`).join('')}
+ <p>Contract ${link('contract', mandateDeployment.contract)} · RPC history can expire.</p>`,
+  )
+  const el = dialog.querySelector<HTMLElement>('#result')!
+  try {
+    const { online } = await (await import('../mandate/check')).checkCreator(example, live)
+    el.innerHTML = online
+      ? `<div class="ok">5 calls · 3 transfers verified</div><p>Signed terms and the funded order agree. Deployed code matches at ledger ${online.code.ledger}. Calls cost ${amount(online.charged)} test XLM, excluding setup and exchange.</p>`
+      : 'Local only · 5 signed calls and 3 transfers agree. No proof of inclusion, timing, rejection or current state.'
+  } catch (e) {
+    el.innerHTML = `<p role="alert">${live ? 'Live verification unavailable.' : 'Local check failed.'} ${safe(warn(e))}</p>`
+  }
+}
+const byId = (id: string) => document.querySelector<HTMLInputElement>('#' + id)?.value.trim() || ''
+const acknowledged = () => document.querySelector<HTMLInputElement>('#identity')?.checked
+const sessions = () => import('../mandate/session')
+const person = () => (seat === 'demo' ? keys.creator : seat ? keys[seat] : undefined)
+function orderNumber(raw: string) {
+  if (!raw.startsWith('http')) return parseId(raw)
+  const u = new URL(raw)
+  if (u.origin !== location.origin || u.pathname !== location.pathname)
+    throw Error('Use the order number or a link from this page.')
+  return parseId(u.searchParams.get('review') || u.searchParams.get('id'))
+}
+async function mandateAction(cmd: string) {
+  if (/^m[0-4]$/.test(cmd)) {
+    stage = Number(cmd[1])
+    replace('?step=' + stage)
+    draw()
+    return
+  }
+  if (cmd === 'run-m') return modal('Start a new order', startInfo())
+  if (cmd === 'mandate-terms') return modal('Signed terms', signedTerms())
+  if (cmd === 'mandate-live' || cmd === 'mandate-local') return showInspection(cmd === 'mandate-live')
+  if (cmd === 'swap' || cmd === 'probe') {
+    const m = invitation || pin
+    if (cmd === 'swap') {
+      return modal(
+        'Can the store switch desks?',
+        `<p>Keep the store, creator, fees and deadlines. Replace only the desk. This unsigned simulation uses Stellar Testnet and moves no money.</p>
+ <p>Creator’s choice</p><code class="key">${safe(m.desk)}</code>
+ <label>Replacement public address<input id="alternate" autocomplete="off" spellcheck="false" value="${example.steps[4].source}"></label>
+ <div id="probe-status" role="status"></div>
+ ${btn('probe', 'Simulate replacement', 'solid')}
+ <p class="fine-j">The contract checks the desk before duplicate funding. You can repeat this test after settlement. No wallet or signature required.</p>`,
+      )
+    }
+    const el = dialog.querySelector<HTMLElement>('#probe-status')!
+    const input = dialog.querySelector<HTMLInputElement>('#alternate')!
+    const button = dialog.querySelector<HTMLButtonElement>('[data-do=probe]')!
+    if (button.disabled) return
+    const other = input.value.trim()
+    button.disabled = true
+    input.disabled = true
+    el.textContent = 'Simulating on Stellar Testnet…'
+    try {
+      const outcome = await (
+        await sessions()
+      ).testSwap(invitation ? draft : example.id, m, other, !invitation)
+      el.innerHTML = `<div class="ok">${ic('ShieldCheck', 18)} Replacement rejected · #${outcome.code}</div><p>Ledger ${outcome.ledger}. The proposed address differs from the signed desk. ${outcome.control ? 'Unchanged terms returned duplicate #4 at ledger ' + outcome.control.ledger + '.' : ''} No transaction submitted.</p>`
+    } catch (e) {
+      el.innerHTML = `<p role="alert">No rejection verified. ${safe(warn(e))}</p>`
+    } finally {
+      button.disabled = false
+      input.disabled = false
+      input.oninput = () => {
+        el.textContent = ''
+      }
+    }
+    return
+  }
+  if (cmd.startsWith('setup-') || cmd === 'wallet-desk') {
+    const role = cmd === 'wallet-desk' ? 'desk' : (cmd.slice(6) as Seat)
+    return run(async () => {
+      const service = await sessions()
+      const next = await service.setup(role, cmd === 'wallet-desk', progress)
+      seat = role
+      keys = next
+      ;(await runtime()).useMandate(service.actors())
+    })
+  }
+  if (cmd === 'copy-seat') return copy(person()!)
+  if (cmd === 'invite') return copy(handoff(draft))
+  if (cmd === 'invite-id') return copy(draft)
+  if (cmd === 'nominate') {
+    const shop = keys.store || byId('shop'),
+      warehouse = keys.desk || byId('warehouse-key')
+    if (seat !== 'demo' && (!acknowledged() || !shop || !warehouse))
+      throw Error('Confirm both public addresses with their owners before signing.')
+    return run(async () => {
+      const s = await sessions()
+      progress('Creator is signing the desk and all six fees…')
+      const t = await s.issue(shop, warehouse, (k) => (draft = k))
+      calls.push(t)
+      invitation = await s.readTerms(draft)
+    })
+  }
+  if (cmd === 'inspect' || cmd === 'restore-invite' || cmd === 'desk-open' || cmd === 'follow') {
+    const target = cmd === 'restore-invite' || cmd === 'follow' ? draft : orderNumber(byId('join-m'))
+    const expected = byId('expected')
+    return run(async () => {
+      if (cmd === 'inspect' || cmd === 'restore-invite') {
+        invitation = await (await sessions()).readTerms(target, seat === 'store' ? expected : undefined)
+        draft = target
+      } else {
+        const service = await runtime()
+        const state = await service.open(target)
+        if (
+          (keys.desk && state.desk !== keys.desk) ||
+          (keys.creator && state.creator !== keys.creator) ||
+          (keys.store && state.store !== keys.store)
+        )
+          throw Error('This order names a different account. Check the order and signers.')
+        pool = state
+        id = target
+        replace('?id=' + id)
+      }
+    })
+  }
+  if (cmd === 'deposit-m' && invitation) {
+    if (seat === 'store' && !acknowledged()) throw Error('Check the signed terms and addresses first.')
+    return run(async () => {
+      progress('Funding only the creator’s signed terms…')
+      const tx = await (await sessions()).fund(draft, invitation!)
+      calls.push(tx)
+      id = draft
+      replace('?id=' + id)
+      pool = await api!.after(id, tx)
+    })
+  }
+}
+
 async function perform(cmd: string) {
   if (working) return
   if (cmd === 'close') return dialog.close()
@@ -359,6 +514,7 @@ async function perform(cmd: string) {
     return
   }
   if (cmd === 'copy') return copy(id ? pathFor(id) : location.origin + location.pathname + '?step=' + stage)
+  if (choice && !pool && !id) return mandateAction(cmd)
   if (cmd === 'copy-key') return copy(deskKey)
   if (cmd === 'new') return panelNew()
   if (cmd === 'sample-file' && pool) {
@@ -408,7 +564,11 @@ async function perform(cmd: string) {
       pool = await api!.after(id, result.step)
     })
   }
-  if (cmd === 'terms') return modal('Escrow terms', terms(current(), id || record.id, deployment.contract))
+  if (cmd === 'terms')
+    return modal(
+      'Escrow terms',
+      terms(current(), id || record.id, choice ? mandateDeployment.contract : deployment.contract),
+    )
   if (cmd === 'compare' || cmd === 'compare-local') return compareReceipts(cmd === 'compare')
   if (cmd === 'proof') return proof()
   if (cmd === 'local') {
@@ -443,7 +603,7 @@ async function perform(cmd: string) {
       pool = await api!.after(id, tx)
     })
   }
-  if (cmd === 'replay') return location.assign('./joint.html')
+  if (cmd === 'replay') return location.assign(choice ? './mandate.html' : './joint.html')
   if (/^s[0-3]$/.test(cmd)) {
     stage = Number(cmd[1])
     replace('?step=' + stage)
@@ -486,6 +646,12 @@ if (params.has('id')) {
   void run(() => open(parseId(id)))
 } else {
   const chosen = params.get('step')
-  if (chosen && /^[0-3]$/.test(chosen)) stage = Number(chosen)
+  if (chosen && (choice ? /^[0-4]$/ : /^[0-3]$/).test(chosen)) stage = Number(chosen)
+  const desired = params.get('role')
+  if (choice && desired && ['creator', 'desk', 'store'].includes(desired)) seat = desired as Seat
+  if (choice && params.has('review')) {
+    seat = 'store'
+    draft = params.get('review') || ''
+  }
   draw()
 }

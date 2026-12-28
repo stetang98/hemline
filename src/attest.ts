@@ -1,5 +1,6 @@
 import { Address, Asset, Contract, hash, Networks, xdr } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
+import mandate from './mandate/deployment.ts'
 import joint from './joint/deployment.ts'
 import original from './deployment.ts'
 import offers from './offers/deployments.ts'
@@ -10,13 +11,14 @@ function unavailable(): never {
 }
 
 /** Check the current deployment without reading orders or transaction history. */
-export async function attest(currency?: Currency | 'joint'): Promise<{
+export async function attest(currency?: Currency | 'joint' | 'mandate'): Promise<{
   ledger: number
   bytes: number
   sha256: string
   liveUntil: number
 }> {
-  const deployment = currency === 'joint' ? joint : currency ? offers[currency] : original
+  const deployment =
+    currency === 'mandate' ? mandate : currency === 'joint' ? joint : currency ? offers[currency] : original
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12000 })
   const network = await server.getNetwork().catch(unavailable)
   if (deployment.network !== 'TESTNET' || network.passphrase !== Networks.TESTNET)
@@ -58,7 +60,9 @@ export async function attest(currency?: Currency | 'joint'): Promise<{
   )
     throw new Error('The active contract does not run the pinned Hemline Wasm.')
   const expected = (
-    currency === 'USDC' || currency === 'joint' ? new Asset('USDC', issuer) : Asset.native()
+    currency === 'USDC' || currency === 'joint' || currency === 'mandate'
+      ? new Asset('USDC', issuer)
+      : Asset.native()
   ).contractId(Networks.TESTNET)
   const token = new xdr.ScMapEntry({
     key: xdr.ScVal.scvSymbol('token'),
@@ -66,7 +70,7 @@ export async function attest(currency?: Currency | 'joint'): Promise<{
   })
   if (deployment.token !== expected || storage?.length !== 1 || !storage[0].equals(token))
     throw new Error(
-      currency === 'USDC' || currency === 'joint'
+      currency === 'USDC' || currency === 'joint' || currency === 'mandate'
         ? 'Contract does not hold the expected Testnet USDC configuration.'
         : 'Contract storage must contain only the native Testnet XLM token.',
     )

@@ -1,20 +1,56 @@
-# Hemline · Who can take a creator’s commission back?
+# Hemline · Who can take back a creator’s commission?
 
-**A store claims six returns. The warehouse confirms five.** One signature moves nothing. Two matching approvals return five fees to the store. When the sixth deadline arrives, anyone can pay the creator, including the creator. The caller cannot redirect the funds.
+**A shop claims six returns. The warehouse confirms five.** The creator chooses the returns desk before the store deposits funds. Soroban returns only the five fees both approved. Once the sixth deadline passes, anyone can pay the creator. The caller cannot redirect that payment.
 
-[**Open Joint returns**](https://stetang98.github.io/hemline/joint.html) · [**Watch three browser sessions in 60 seconds**](https://stetang98.github.io/hemline/joint.mp4) · [**Read the Soroban contract**](joint/src/lib.rs) · [**Inspect the receipt**](evidence/joint-order.json)
+[**Try replacing the desk**](https://stetang98.github.io/hemline/mandate.html) · [**Watch four sessions in 60 seconds**](https://stetang98.github.io/hemline/mandate.mp4) · [**Review the contract**](mandate/src/lib.rs) · [**Check merchant fit**](docs/merchant-check.md)
 
-[![The sixth fee survives a unilateral store claim. Five confirmed returns recover 7 test USDC for the store and 2 goes to the creator.](docs/joint.png)](https://stetang98.github.io/hemline/joint.html)
+[![The creator chose the returns desk. Five approvals recovered 7 test USDC for the shop and the creator received 2.](docs/mandate.png)](https://stetang98.github.io/hemline/mandate.html)
 
 ## How to run
 
-Open [Joint returns](https://stetang98.github.io/hemline/joint.html) or run one command in a fresh clone with Node 24 and npm.
+Open [Creator choice](https://stetang98.github.io/hemline/mandate.html) or use Node 24 and npm in a fresh clone. One command starts the demo.
 
 ```sh
-npm ci && npm run dev -- --open /joint.html
+npm ci && npm run dev -- --open /mandate.html
 ```
 
-No backend, wallet, environment variables or Rust installation needed. Use HTTPS or localhost. The recorded example works without a live ledger. Fresh orders use free Stellar Testnet assets, Friendbot, the test exchange and disposable keys. Keep signing tabs open. Reloading destroys those keys.
+Use HTTPS or localhost. No backend, environment variables, wallet or Rust installation required. This is a Stellar Testnet prototype using valueless test assets. The recorded order works without network history. Fresh runs depend on Friendbot, Horizon, Soroban RPC and available Testnet USDC liquidity.
+
+### Two checks in one minute
+
+1. Choose **Try replacing the desk** and **Simulate replacement**. Leave the prefilled alternate account or enter a different valid public address. This makes two unsigned simulations against the deployed contract. The unchanged reservation on this already-funded order returns duplicate **#4**. Substituting only the desk returns mismatch **#17**. The [contract](mandate/src/lib.rs) checks terms before duplication. This is a live read, never a submitted transaction.
+2. Choose **Verify five calls**. The browser checks deployed Wasm and token, the public mandate and pool, transaction signatures, events and three USDC transfers. **Check saved signatures** validates the [archived records](evidence/history/mandate.json) locally. Files alone cannot prove inclusion, close times, current state or live rejection.
+
+| [Recorded order 12359649315523549540](evidence/mandate-order.json) | Store recovered | Creator received | Held |
+| --- | ---: | ---: | ---: |
+| [Creator signs desk and six terms](https://stellar.expert/explorer/testnet/tx/9cf2dacca60b2fe037eaed867400c05c22456f7ad340c03c711492307f13624b) | 0 | 0 | 0 |
+| [Store funds](https://stellar.expert/explorer/testnet/tx/88854a789149df6444f0b68cc335d02c4072b06be48af8d06f2723dfff5d021c) | 0 | 0 | 9 |
+| [Store claims all six](https://stellar.expert/explorer/testnet/tx/3358ac67d62221db4b62e3c76ac55e4957944746537e6735d2c5cea7cf38aa83) | 0 | 0 | 9 |
+| [Desk confirms five](https://stellar.expert/explorer/testnet/tx/e5842a6617b488fcb9132b64aaaaded086f4dca9f1d5fedc95dfbf67e1510954) | 7 | 0 | 2 |
+| [Visitor releases fee six](https://stellar.expert/explorer/testnet/tx/24425933c0b4fe1164061c79fc88c17352272ea2b088a6e8c4e3e4efc999c409) | 7 | 2 | 0 |
+
+Amounts in test USDC. The five calls cost 0.4575198 test XLM, excluding deployment, setup and exchange. [Testnet contract](https://stellar.expert/explorer/testnet/contract/CAZNENCH2E6I6AOXJKXUCURD3GX7X4QG3NRSMYLD4YWXO3MUTO4DDHMD) · [Deployment and digest](evidence/mandate-deployment.json) · [Verifier](src/mandate/check.ts)
+
+### Run a fresh order
+
+Choose **Start new order** and **Rehearse in this tab** to control separate keys in one browser. To test real separation, use the following independent sessions. Only exchange public addresses, order numbers and public links. Keep signing tabs open. Reloading loses temporary keys.
+
+1. The [store](https://stetang98.github.io/hemline/mandate.html?role=store) and [desk](https://stetang98.github.io/hemline/mandate.html?role=desk) each create a temporary account in a separate browser. The desk can instead connect a funded Varial Testnet wallet. This extension path has no real-wallet validation.
+2. The [creator](https://stetang98.github.io/hemline/mandate.html?role=creator) confirms each address directly with its owner, signs the desk, store, fees and windows, and sends the order number and creator public address to the store. Use a new ID for any correction. Unfunded terms expire after one hour.
+3. Paste the invitation and expected creator address **in the existing store tab**. Verify the named accounts independently. Test a substituted address before funding. Fund 9 test USDC and immediately claim six fees. The last fee has a 45-second deadline and the others have 300 seconds, counted from funding.
+4. The desk pastes the funded link in its own tab. Match the demo warehouse file locally, confirm five items and sign. A visitor opens that link in another browser after the short deadline and releases the last fee. The creator can check the funded order from the original tab.
+
+The [filmed run](https://stetang98.github.io/hemline/mandate.html?id=8048764492108478247) used four isolated browser contexts, temporary accounts and fictional shipment data. No outside party took part. Run `npm run build && LIVE_MANDATE=1 npm run e2e -- mandate.spec.ts` to create a fresh order. The [contract](mandate/src/lib.rs) handles 1–16 lines. The guided browser scenario fixes six fees for one creator.
+
+### Who needs this?
+
+A creator and a merchant who already work with a separate warehouse can agree on the identity allowed to confirm a return. The store keeps its checkout and customer refunds. A creator can verify the deposit and trigger payout without a marketplace worker. If the desk misses the deadline, the creator can collect the unmatched fee. The contract cannot inspect goods, verify a human identity or prevent collusion. Both parties must check address ownership independently. There is no warehouse integration, real customer payment or pilot.
+
+**Our first merchant check produced a negative result.** Fourteen distinct orders all had one SKU. We found no nonzero affiliate fields or refund subtotals. We would keep that shop’s existing process. These statements cannot establish a broader rate of partial returns. [Private analysis instructions, aggregate counts and pilot criteria](docs/merchant-check.md) · [Warehouse mapping limits](docs/returns-fit.md)
+
+## Earlier control orders
+
+The [previous joint flow](https://stetang98.github.io/hemline/joint.html) lets the store pick the desk. It demonstrates how a second vote changes the outcome. The new contract above gives that choice to the creator before the store can fund. Both desks approved five in the examples, so they produced the same split. [Watch the earlier three-session run](https://stetang98.github.io/hemline/joint.mp4).
 
 ### Verify a contested commission
 
@@ -196,7 +232,10 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run build` | Type-check and package the static app in `dist/` |
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
 | `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
-| `npm run proof` | Check six signed examples and the original native XLM reference using the saved data only |
+| `npm run proof` | Check seven signed examples and the original native XLM reference using the saved data only |
+| `npm run verify:mandate` | Check the creator nomination, five Testnet calls, payouts and unchanged vs substituted terms. Pass `-- --offline` for local consistency only. |
+| `LIVE_MANDATE=1 npm run e2e` | Independent store, desk, creator and visitor sessions with a wrong creator check and an unsigned desk substitution before funding |
+| `python3 -B -m unittest research.test_holdout research.test_merchant` | Merchant import and holdout tests |
 | `LIVE_JOINT=1 npm run e2e` | Three isolated sessions, store claim, wrong-order rejection, shuffled desk file, settlement and store refresh |
 | `LIVE_BATCH=1 npm run e2e` | Run a six-line reserve, match five returns by reference and settle from a second browser |
 | `LIVE_RESERVE=1 npm run e2e` | Run the planner, a store-funded fee reserve, a visitor payout and an independent void |
@@ -206,17 +245,21 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run rehearse` | Create another real Testnet order from Node. Does not replace reference evidence. |
 | `npm run format:check` | Check application and test formatting |
 
-The [joint suite](joint/src/test.rs) includes 21 cases, the [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run all three against native Rust and their release Wasm as shown below. Enable all five live flags together for the full browser run.
+The [creator nomination suite](mandate/src/test.rs) includes 26 cases, the [joint suite](joint/src/test.rs) includes 21 cases, the [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run all four against native Rust and their release Wasm as shown below. Enable all six live flags together for the full browser run.
 
 The browser suite uses Chrome or Playwright Chromium. Install a browser with `npx playwright install chromium` if needed. The browser compatibility unit test reports a skip when no browser is present.
 
-### Rebuild all three contracts
+### Rebuild all four contracts
 
 Use Rust 1.96.1 and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.1.0 for the recorded build. The recorded build uses the Stellar CLI build step. The following runs the same tests against native Rust and the optimized Wasm.
 
 ```sh
 rustup target add wasm32v1-none
-cd joint
+cd mandate
+stellar contract build --locked
+cargo test --locked --lib
+HEMLINE_WASM="$PWD/target/wasm32v1-none/release/hemline_mandate.wasm" cargo test --locked --lib
+cd ../joint
 stellar contract build --locked
 cargo test --locked --lib
 HEMLINE_WASM="$PWD/target/wasm32v1-none/release/hemline_joint.wasm" cargo test --locked --lib

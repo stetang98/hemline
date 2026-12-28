@@ -20,6 +20,27 @@ python3 research/merchant.py "/private/path/statement.xlsx" "/private/path/more.
 
 The output omits paths, IDs, dates, names and money. File paths may still appear in your shell history or process list. Small counts can reveal information about individuals. Review any figures before sharing them.
 
+## What one shop actually found
+
+We ran this check locally against two overlapping TikTok Shop settlement exports from one shop. We also read the underlying worksheet cells independently and counted exact order and SKU pairs. The two exports covered the same order rows. We excluded non-order entries and counted each order once.
+
+| Observed in the supplied statements | Orders |
+| --- | ---: |
+| Distinct orders | 14 |
+| One SKU | 14 |
+| Multiple SKUs | 0 |
+| Any nonzero affiliate field | 0 |
+| Any nonzero refund subtotal | 0 |
+| Mixed refund outcome with affiliate activity | 0 |
+
+**We would keep the current process for this sample.** These orders give no evidence that this shop needs per-item commission escrow. One SKU can include several units. The statements cannot rule out returns outside this export or fees booked elsewhere. They cannot establish physical receipt, customer adoption or willingness to pay. Only these aggregate counts were approved for publication. The source files are private, so others can verify the method on their own exports or the synthetic fixtures, without being able to reproduce this particular sample from the repository.
+
+The [six-fee example](https://stetang98.github.io/hemline/mandate.html) is an intentionally different scenario, created to test the rule on Stellar. None of the shop’s orders was sent to the chain.
+
+## What would justify a pilot?
+
+First find mixed-refund orders with nonzero affiliate activity. A merchant would then reconcile each fee to a settled order line and a warehouse receipt. Where IDs or quantities cannot be mapped, leave the decision with the existing process. Before asking anyone to deposit funds, let a creator and an independent operator review the proposed desk identity and replay past decisions side by side. Count unmatched lines, approvals missed by the deadline and disagreements that would have changed a payout. If no payout would change, there is little reason to take on escrow or key management.
+
 ## Reading the counts
 
 Each matching order counts once across all supplied files. Counts overlap.

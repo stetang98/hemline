@@ -9,7 +9,16 @@ import { reserve, approve, release, readPool } from './client.ts'
 import { samePool, fees, windows, assertState, candidates } from './model.ts'
 import type { Pool, Step } from './types.ts'
 
-const { contract } = deployment
+import mandate from '../mandate/deployment.ts'
+let contract = deployment.contract
+let mode: 'mandate' | 'joint' = 'joint'
+export function useMandate(seats: { store?: Signer; desk?: Signer; visitor?: Signer }) {
+  mode = 'mandate'
+  contract = mandate.contract
+  store = seats.store
+  desk = seats.desk
+  visitor = seats.visitor
+}
 type Update = (message: string) => void
 const now = () => Math.floor(Date.now() / 1000)
 type Role = 'store' | 'desk' | 'release'
@@ -25,10 +34,11 @@ export function rights(pool: Pool) {
 }
 export async function open(id: string) {
   parseId(id)
-  await attest('joint')
+  await attest(mode)
   return readPool(contract, id)
 }
 export async function start(external: string, update: Update, remember: (id: string) => void) {
+  if (mode !== 'joint') throw Error('Use the creator invitation.')
   if (store || desk) throw Error('Keep this order open and use a new tab to start another run.')
   if (external) {
     if (!StrKey.isValidEd25519PublicKey(external)) throw Error('Enter the public address from the desk tab.')

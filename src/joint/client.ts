@@ -268,9 +268,23 @@ export async function probeDesk(
   m: Mandate,
   otherDesk: string,
 ): Promise<{ ledger: number; code: 17 }> {
+  if (otherDesk === m.desk) throw new Error('Expected a different returns desk.')
+  return checkReservationError(contract, id, m, otherDesk, 17)
+}
+
+export function probeDuplicate(contract: string, id: string, m: Mandate) {
+  return checkReservationError(contract, id, m, m.desk, 4)
+}
+
+async function checkReservationError<T extends 4 | 17>(
+  contract: string,
+  id: string,
+  m: Mandate,
+  otherDesk: string,
+  code: T,
+) {
   const target = targetContract(contract)
   checkParties(m.store, m.desk, m.creator)
-  if (otherDesk === m.desk) throw new Error('Expected a different returns desk.')
   const { args } = encodeTerms('reserve', { ...m, desk: otherDesk })
   const tx = unsigned(new Account(m.store, '0'), target, 'reserve', [orderId(id), ...args])
   const { ledger, liveUntil } = await checkToken(target)
@@ -282,10 +296,11 @@ export async function probeDesk(
     Api.isSimulationSuccess(sim) ||
     'result' in sim ||
     'restorePreamble' in sim ||
-    (sim.error !== 'HostError: Error(Contract, #17)' && sim.error !== 'Error(Contract, #17)')
+    (sim.error !== 'HostError: Error(Contract, #' + code + ')' &&
+      sim.error !== 'Error(Contract, #' + code + ')')
   )
-    throw new Error('Testnet did not confirm a mandate mismatch (#17) for the replacement desk.')
-  return { ledger: sim.latestLedger, code: 17 }
+    throw new Error('Testnet did not confirm the expected reserve result (#' + code + ').')
+  return { ledger: sim.latestLedger, code }
 }
 
 export async function readPool(contract: string, id: string): Promise<Pool> {
