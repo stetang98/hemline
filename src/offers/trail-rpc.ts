@@ -1,19 +1,10 @@
-import {
-  Address,
-  Contract,
-  hash,
-  Networks,
-  StrKey,
-  Transaction,
-  TransactionBuilder,
-  xdr,
-} from '@stellar/stellar-sdk/base'
+import { Address, Contract, Networks, xdr } from '@stellar/stellar-sdk/base'
 import { Api, Server } from '@stellar/stellar-sdk/rpc'
 import type { Tx } from '../types.ts'
+import { check, checkStep, references } from './trail-replay.ts'
 
-export function check(condition: unknown, message: string): asserts condition {
-  if (!condition) throw new Error(message)
-}
+export { check }
+export type Step = Awaited<ReturnType<typeof lookup>>
 
 async function lookup(server: Server, tx: Tx) {
   const result = await server.getTransaction(tx.hash).catch(() => {
@@ -41,25 +32,7 @@ async function lookup(server: Server, tx: Tx) {
       result.oldestLedger <= ledger,
     'Testnet transaction hash, ledger or time mismatch.',
   )
-  check(result.feeBump === false && envelopeXdr.type === 'envelopeTypeTx', 'Unsupported Testnet envelope.')
-  const envelope = TransactionBuilder.fromXDR(envelopeXdr, Networks.TESTNET)
-  check(
-    envelope instanceof Transaction && new xdr.Hash(envelope.hash()).toString() === tx.hash,
-    'Testnet envelope hash mismatch.',
-  )
-  const [op] = envelope.operations
-  const source = envelope.source
-  check(
-    envelope.operations.length === 1 &&
-      op.type === 'invokeHostFunction' &&
-      op.func.type === 'hostFunctionTypeInvokeContract' &&
-      (!op.source || op.source === source) &&
-      StrKey.isValidEd25519PublicKey(source) &&
-      op.auth,
-    'Unsupported Testnet operation or source.',
-  )
-
-  // The operation result commits to its return value and ordered contract events.
+  check(result.feeBump === false, 'Unsupported Testnet envelope.')
   check(
     meta.type === 'v4' &&
       meta.v4.operations.length === 1 &&
@@ -75,38 +48,14 @@ async function lookup(server: Server, tx: Tx) {
       events.every((event, i) => event.equals(reported[0][i])),
     'Inconsistent Testnet event history.',
   )
-  const preimage = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue, events })
-  const success = xdr.InvokeHostFunctionResult.invokeHostFunctionSuccess(hash(preimage.toXdr()))
   const { results } = result.resultXdr.result
-  check(
-    results.length === 1 &&
-      results[0].equals(xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(success))),
-    'Testnet operation result does not match its events.',
-  )
-  return { tx, source, call: op.func.invokeContract, auth: op.auth, events, latestLedger, applicationOrder }
+  check(results.length === 1, 'Unexpected number of Testnet operation results.')
+  return { ...checkStep(tx, envelopeXdr, results[0], events), latestLedger, applicationOrder }
 }
-
-export type Step = Awaited<ReturnType<typeof lookup>>
 
 export async function history(contract: string, token: string, transactions: Tx[]) {
   const instance = new Contract(contract).getFootprint()
-  check(
-    Array.isArray(transactions) && transactions.length >= 1 && transactions.length <= 18,
-    'Expected a quote, optional funding and up to 16 line actions.',
-  )
-  const refs = transactions.map(({ hash, ledger, at }) => {
-    check(
-      typeof hash === 'string' &&
-        /^[0-9a-f]{64}$/.test(hash) &&
-        Number.isSafeInteger(ledger) &&
-        ledger > 0 &&
-        Number.isSafeInteger(at) &&
-        at > 0,
-      'Invalid Testnet transaction reference.',
-    )
-    return { hash, ledger, at }
-  })
-  check(new Set(refs.map((t) => t.hash)).size === refs.length, 'Duplicate Testnet transaction.')
+  const refs = references(transactions)
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12000 })
   check((await server.getNetwork()).passphrase === Networks.TESTNET, 'Wrong Stellar network.')
   const steps = await Promise.all(refs.map((tx) => lookup(server, tx)))
