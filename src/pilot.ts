@@ -127,17 +127,18 @@ function totals() {
     $('finding').textContent +=
       ' Review the exceptions manually. The desk did not improve both comparisons in both cycles.'
   }
+  $('assumptions').hidden = local || policy !== null
   $('inputs').innerHTML =
     '<div class="input-row"><b>Cost per cycle</b><b>First</b><b>Second</b></div>' +
     costFields
       .map(
-        ([name, label, a, b]) =>
+        ([name, label]) =>
           '<div class="input-row"><span>' +
           label +
           '</span>' +
-          [a, b]
+          [0, 1]
             .map(
-              (val, i) =>
+              (i) =>
                 '<input inputmode="decimal" aria-label="' +
                 label +
                 ' cycle ' +
@@ -145,8 +146,6 @@ function totals() {
                 '" id="' +
                 name +
                 i +
-                '" value="' +
-                (local ? '' : val) +
                 '" maxlength="13" autocomplete="off"/>',
             )
             .join('') +
@@ -174,18 +173,57 @@ function estimate() {
   btn.disabled = true
   btn.onclick = null
   $('details').textContent = ''
+  const verdict = {
+    stop: 'Stop. The joint rule would pay incorrectly.',
+    baseline: 'Keep the current process. The schedule is correct.',
+    prorate: 'Adjust by item at the shop. Skip escrow.',
+    review: 'Review the exceptions. No repeat advantage.',
+    cost: 'Review costs absorb the time saved.',
+    local: 'Use the local check. Funding costs extra.',
+    trial: 'Test with a budget owner before committing.',
+  }
+  const policy = accuracy(cycles)
+  if (policy) {
+    $('budget').innerHTML =
+      '<h3>' + verdict[policy] + '</h3>No recurring warehouse budget is justified by these results.'
+    $('inputs').hidden = true
+    btn.hidden = false
+    btn.disabled = false
+    btn.onclick = () =>
+      downloadCSV(
+        'hemline-eligibility.csv',
+        csv([
+          [
+            'source',
+            'cycle',
+            'lines',
+            'scheduled_errors',
+            'shop_errors',
+            'joint_errors',
+            'scheduled_excess_cents',
+            'scheduled_short_cents',
+            'outcome',
+          ],
+          ...cycles.map((c, i) => [
+            local ? 'import' : 'fictional',
+            i + 1,
+            c.lines,
+            c.scheduled.errors,
+            c.shop.errors,
+            c.joint.errors,
+            c.scheduled.over,
+            c.scheduled.under,
+            policy,
+          ]),
+        ]),
+      )
+    return
+  }
+  $('inputs').hidden = false
+  btn.hidden = false
   try {
     const costs = [readCosts(0), readCosts(1)]
     const r = decision(cycles, costs)
-    const verdict = {
-      stop: 'Stop. The joint rule would pay incorrectly.',
-      baseline: 'Keep the current process. The schedule is correct.',
-      prorate: 'Adjust by item at the shop. Skip escrow.',
-      review: 'Review the exceptions. No repeat advantage.',
-      cost: 'Review costs absorb the time saved.',
-      local: 'Use the local check. Funding costs extra.',
-      trial: 'Test with a budget owner before committing.',
-    }
     const pair = (label: string, values: number[]) =>
       '<div class="cost-row"><span>' +
       label +
@@ -287,6 +325,14 @@ function select(mode: string) {
   }
 }
 for (const b of tab) b.onclick = () => select(b.dataset.mode!)
+$('assumptions').onclick = () => {
+  if (local || cycles.length !== 2 || accuracy(cycles)) return
+  for (const [name, , a, b] of costFields) {
+    input(name + 0).value = String(a)
+    input(name + 1).value = String(b)
+  }
+  estimate()
+}
 $('inputs').oninput = estimate
 $('upload').onclick = $('clear').onclick = () => select('file')
 input('input').onchange = async () => {
