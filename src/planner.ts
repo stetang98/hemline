@@ -1,0 +1,182 @@
+import './style.css'
+import './planner.css'
+import { ic, safe } from './lib'
+import { compare, parseOrders, type Report } from './policy'
+import { csv, downloadCSV } from './export'
+import sample from './orders.csv?raw'
+
+const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as T
+const slider = el<HTMLInputElement>('floor'),
+  file = el<HTMLInputElement>('file')
+const fmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const usd = (n: number) => fmt.format(n / 100)
+const days = (n: number) => n + ' day' + (n === 1 ? '' : 's')
+const price = (n: number) => (n / 100).toFixed(2)
+const PAGE = 12
+const statuses = {
+  kept: 'Kept',
+  refunded: 'Refund covered',
+  late: 'Missed cutoff',
+  beyond: 'Late under both',
+}
+let rows = parseOrders(sample)
+let isSample = true,
+  page = 0,
+  revision = 0
+let report = compare(rows, 0)
+
+function table() {
+  const start = page * PAGE,
+    end = Math.min(start + PAGE, rows.length)
+  el('lines').innerHTML = report.details
+    .slice(start, end)
+    .map(({ row: r, baseline, deadline, status, fee }) => {
+      const chart = `<div class="window-bars"><i style="width:${(deadline / baseline) * 100}%"></i></div>`
+      return `<tr>
+ <td><b>${safe(r.line)}</b><small>${safe(r.order)}</small></td><td>${usd(r.gross)}</td>
+ <td><div class="window-measure">${baseline}d → ${deadline}d ${chart}</div></td>
+ <td>${r.returned === null ? '—' : 'Day ' + r.returned}</td>
+ <td>${usd(status === 'refunded' ? 0 : fee)}</td>
+ <td><span class="status ${status}">${statuses[status]}</span></td>
+ </tr>`
+    })
+    .join('')
+  el('pages').hidden = rows.length <= PAGE
+  el('page').textContent = `${start + 1}–${end} of ${rows.length}`
+  el<HTMLButtonElement>('prev').disabled = page === 0
+  el<HTMLButtonElement>('next').disabled = end >= rows.length
+}
+function refresh() {
+  const floor = Number(slider.value)
+  report = compare(rows, floor)
+  const {
+    orders,
+    mixed,
+    earlyFees,
+    keptFees,
+    feeDays,
+    extraLateCount,
+    extraLateGross,
+    extraLateFees,
+    beyondCount,
+  } = report
+  el('source').textContent =
+    `${isSample ? 'Illustrative sample' : 'Local CSV'} · ${orders} ${orders === 1 ? 'order' : 'orders'} · ${rows.length} ${rows.length === 1 ? 'item' : 'items'} · ${mixed} mixed`
+  el('days').textContent = floor ? days(floor) : 'Item terms'
+  slider.setAttribute('aria-valuetext', el('days').textContent)
+  el('end').textContent = days(Number(slider.max))
+  el('days-saved').textContent = keptFees ? (feeDays / keptFees).toFixed(1) + ' days' : '—'
+  el('early').textContent = usd(earlyFees)
+  el('early-desc').textContent = `Of ${usd(keptFees)} total fees on kept items`
+  el('late').textContent = usd(extraLateGross)
+  el('late').classList.toggle('risk', extraLateCount > 0)
+  el('late-desc').textContent =
+    `${extraLateCount} additional late refund${extraLateCount === 1 ? '' : 's'} · ${usd(extraLateFees)} in fees already released`
+  const floorNeeded = report.details.reduce(
+    (d, { row, baseline }) =>
+      row.returned !== null && row.returned < baseline && row.returned >= row.days
+        ? Math.max(d, row.returned + 1)
+        : d,
+    0,
+  )
+  const showRisk = extraLateCount > 0
+  el('hint').textContent = showRisk
+    ? 'Some refunds would arrive after the item payout but before the whole cart would have settled.'
+    : 'No additional refunds miss the cutoff in these rows. Longer holds can delay creator payouts.'
+  el('cover').textContent = showRisk
+    ? `Set minimum to ${floorNeeded} days →`
+    : floor
+      ? 'Restore item terms ↺'
+      : 'Compare with cart hold →'
+  el('cover').onclick = () => {
+    slider.value = String(showRisk ? floorNeeded : floor ? 0 : slider.max)
+    refresh()
+  }
+  el('caption').textContent =
+    `${beyondCount} refund${beyondCount === 1 ? ' falls' : 's fall'} outside both schedules. Late items show the fee already released.`
+  table()
+}
+function reset() {
+  page = 0
+  slider.value = '0'
+  slider.max = String(rows.reduce((d, r) => Math.max(d, r.days), 1))
+  el('input-error').hidden = true
+  refresh()
+}
+el<HTMLAnchorElement>('sample').href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(sample)
+el('import').insertAdjacentHTML('afterbegin', ic('Plus', 18))
+el('export').insertAdjacentHTML('afterbegin', ic('ArrowUpRight', 17))
+slider.oninput = refresh
+el('prev').onclick = () => {
+  page--
+  table()
+}
+el('next').onclick = () => {
+  page++
+  table()
+}
+el('reset').onclick = () => {
+  revision++
+  rows = parseOrders(sample)
+  isSample = true
+  reset()
+}
+el('import').onclick = () => file.click()
+file.onchange = async () => {
+  const f = file.files?.[0]
+  if (!f) return
+  file.value = ''
+  const id = ++revision
+  try {
+    if (f.size > 2_000_000) throw Error('Use a CSV under 2 MB.')
+    const input = await f.text()
+    if (id !== revision) return
+    const next = parseOrders(input)
+    rows = next
+    isSample = false
+    reset()
+  } catch (e) {
+    if (id !== revision) return
+    el('input-error').hidden = false
+    el('input-error').textContent =
+      (e instanceof Error ? e.message : 'Could not load that CSV.') +
+      ' The previous comparison is still shown.'
+  }
+}
+el('export').onclick = () => {
+  const lines = report.details.map(({ row, fee, status, baseline, deadline }) => [
+    isSample ? 'Illustrative' : 'Imported',
+    row.order,
+    row.line,
+    price(row.gross),
+    row.bps,
+    row.days,
+    slider.value,
+    baseline,
+    deadline,
+    row.returned ?? '',
+    status,
+    price(status === 'refunded' ? 0 : fee),
+  ])
+  downloadCSV(
+    'hemline-policy.csv',
+    csv([
+      [
+        'source',
+        'order',
+        'line',
+        'price_usd',
+        'creator_bps',
+        'window_days',
+        'minimum_days',
+        'cart_days',
+        'item_days',
+        'refund_day',
+        'outcome',
+        'released_creator_fee_usd',
+      ],
+      ...lines,
+    ]),
+  )
+}
+reset()

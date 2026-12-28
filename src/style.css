@@ -83,7 +83,7 @@ a {
 }
 a:hover,
 .textlink:hover,
-nav button:hover,
+nav :is(button, a):hover,
 .tiny:hover {
   color: #b5481c;
 }
@@ -149,18 +149,20 @@ nav {
   height: 100%;
   gap: 36px;
 }
-nav button {
+nav :is(button, a) {
+  display: flex;
+  align-items: center;
   height: 100%;
   font-weight: 550;
   position: relative;
   font-size: 15px;
   color: var(--faded);
 }
-nav button.active {
+nav :is(button, a).active {
   font-weight: 700;
   color: var(--ink);
 }
-nav button.active:after {
+nav :is(button, a).active:after {
   content: '';
   position: absolute;
   inset: auto 0 -1px;
@@ -952,7 +954,7 @@ form + .textlink {
     height: 49px;
     gap: 0;
   }
-  nav button {
+  nav :is(button, a) {
     font-size: 14px;
   }
   h1 {
@@ -1118,4 +1120,10 @@ form + .textlink {
   display: flex;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+@media (max-width: 400px) {
+  nav :is(button, a) {
+    font-size: 12px;
+  }
 }

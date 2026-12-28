@@ -1,0 +1,135 @@
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  padding: 5px;
+  background: #e8ece3;
+  border-radius: 13px;
+  margin-bottom: 16px;
+}
+.timeline button {
+  font: 600 14px var(--sans);
+  padding: 10px 5px;
+  border-radius: 9px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+.timeline button:hover {
+  background: #f6f7f2;
+}
+.timeline small {
+  font: 12px var(--mono);
+}
+.timeline button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.timeline button[aria-pressed='true'] small {
+  color: #ffd5ad;
+}
+.checkout:has(.timeline) .intro {
+  margin-bottom: 21px;
+}
+.checkout:has(.timeline) .item {
+  padding: 11px 0;
+}
+.checkout:has(.timeline) .photo {
+  width: 72px;
+}
+.checkout:has(.timeline) h1 {
+  font-size: clamp(43px, 4.7vw, 63px);
+}
+.checkout:has(.timeline) .buttons {
+  margin-top: 17px;
+}
+.checkout:has(.timeline) .sample {
+  margin-top: 11px;
+}
+.audit-card {
+  margin: 17px 0;
+}
+.audit-card .primary {
+  font-size: 16px;
+  min-height: 44px;
+}
+.audit-card:has(.audit-result) {
+  background: #eaf0e4;
+  padding: 16px 18px;
+  border-radius: 13px;
+}
+.audit-card .fine {
+  margin: 8px 0;
+}
+.audit-result,
+.payment-line,
+.save-proof {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.payment-line {
+  justify-content: space-between;
+  font-size: 14px;
+  padding: 8px 0;
+  border-top: 1px dashed #bccaba;
+}
+.payment-line span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.payment-line a {
+  font: 12px var(--mono);
+  color: #475f54;
+}
+.payment-line strong {
+  font-variant-numeric: tabular-nums;
+}
+.save-proof {
+  margin: 10px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  padding: 6px 0;
+}
+.save-proof:hover {
+  color: var(--hot);
+}
+@media (max-width: 1080px) {
+  .timeline button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 0;
+    font-size: 13px;
+  }
+}
+@media (max-width: 600px) {
+  .payment-line span {
+    display: grid;
+    gap: 3px;
+  }
+  .payment-line {
+    font-size: 13px;
+  }
+  .audit-card:has(.audit-result) {
+    padding: 13px;
+  }
+  .checkout:has(.timeline) .photo {
+    width: 62px;
+  }
+  .checkout:has(.timeline) h1 {
+    font-size: clamp(35px, 10vw, 49px);
+  }
+  .checkout:has(.timeline) .price b {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .checkout:has(.timeline) .photo {
+    width: 49px;
+  }
+  .timeline button {
+    font-size: 12px;
+  }
+}

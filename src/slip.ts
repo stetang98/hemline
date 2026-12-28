@@ -14,7 +14,7 @@ export function qr(id: string) {
   return `<svg aria-label="Scan to read order" class="qr" viewBox="-3 -3 ${size + 6} ${size + 6}"><path fill="currentColor" d="${path}"/></svg>`
 }
 
-export function slip(order: Order, current: Receipt | undefined) {
+export function slip(order: Order, current: Receipt | undefined, replay = false) {
   const t = totals(order),
     done = terminal(order)
   const rows = current
@@ -36,7 +36,7 @@ export function slip(order: Order, current: Receipt | undefined) {
  <div class="paper">
   <div class="shop">${brand} Hemline</div>
   <div class="sub-shop">STELLAR TESTNET</div>
-  <div class="meta"><span>${current ? '#' + safe(current.id) : 'ORDER RECEIPT'}</span><strong class="stamp ${current ? 'green' : ''}">${!current ? 'Preview' : done ? 'Closed' : 'Funded'}</strong></div>
+  <div class="meta"><span>${current ? '#' + safe(current.id) : 'ORDER RECEIPT'}</span><strong class="stamp ${current ? 'green' : ''}">${!current ? 'Preview' : replay ? 'Replay' : done ? 'Closed' : 'Funded'}</strong></div>
   <div class="cut"></div>
   ${order.lines.map((l, i) => `<div class="printrow"><span>1 × ${goods[i]?.name ?? 'Item ' + (i + 1)}</span><span>${amount(BigInt(l.gross))}</span></div>`).join('')}
   <div class="cut"></div>
@@ -49,7 +49,7 @@ export function slip(order: Order, current: Receipt | undefined) {
   <div class="cut"></div>
   ${
     current
-      ? `<div class="scan">${qr(current.id)}<div><button class="textlink" data-do="proof">Inspect proof ${ic('ArrowUpRight', 15)}</button><button class="textlink" data-do="copy">${ic('Link2', 14)} Copy link</button></div></div>`
+      ? `<div class="scan">${qr(current.id)}<div><button class="textlink" data-do="proof">${replay ? 'Final proof' : 'Inspect proof'} ${ic('ArrowUpRight', 15)}</button><button class="textlink" data-do="copy">${ic('Link2', 14)} Copy link</button></div></div>`
       : `<div class="barcode" aria-hidden="true"></div><div class="under">Powered by Soroban</div>`
   }
  </div></div>

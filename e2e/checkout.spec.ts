@@ -65,7 +65,7 @@ test('live Testnet • a stranger settles the cap, then the merchant refunds the
     await expect(guest.locator('[data-do=refund]')).toHaveCount(0)
     const release = guest.getByRole('button', { name: 'Release Studio Cap' })
     await release.waitFor({ timeout: 35000 })
-    await guest.waitForTimeout(5000)
+    // Exercise the actual clock boundary. The client waits for ledger close if needed.
     await release.click()
     await confirmed(guest)
     await expect(guest.locator('.share').first()).toContainText('72.00')
@@ -83,6 +83,8 @@ test('live Testnet • a stranger settles the cap, then the merchant refunds the
     await expect(guest.locator('.share').nth(1)).toContainText('72.00')
     await guest.getByText('Inspect receipt').click()
     await expect(guest.locator('.event a')).toHaveCount(3)
+    await guest.getByRole('button', { name: 'Verify transfers' }).click()
+    await expect(guest.locator('.audit-result')).toHaveText('4 transfers verified', { timeout: 45000 })
     console.log(
       'Public transaction links',
       await guest.locator('.event a').evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href)),

@@ -11,6 +11,17 @@ export default defineConfig({
           next()
         })
       },
+      transformIndexHtml: {
+        order: 'post',
+        handler(html, ctx) {
+          // The planner imports anonymous CSVs into memory only. Even accidental network calls are blocked.
+          if (ctx.server || !ctx.filename.endsWith('store.html')) return html
+          return html.replace(
+            '<head>',
+            `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">`,
+          )
+        },
+      },
       generateBundle() {
         for (const fileName of ['cover.png', 'demo.mp4']) {
           this.emitFile({ type: 'asset', fileName, source: readFileSync('docs/' + fileName) })
@@ -18,5 +29,10 @@ export default defineConfig({
       },
     },
   ],
-  build: { license: { fileName: 'dependencies.md' }, target: 'es2022', chunkSizeWarningLimit: 1200 },
+  build: {
+    rollupOptions: { input: { main: 'index.html', store: 'store.html' } },
+    license: { fileName: 'dependencies.md' },
+    target: 'es2022',
+    chunkSizeWarningLimit: 1200,
+  },
 })

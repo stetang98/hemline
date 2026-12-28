@@ -1,0 +1,7 @@
+order,line,price,creator_bps,window_days,refund_day
+A104,Tote,72.00,1500,30,12
+A104,Cap,48.00,1000,7,
+A105,Tote,72.00,1500,30,
+A105,Tee,40.00,1000,7,10
+A106,Pin,30.00,1000,3,
+A106,Bag,80.00,1500,14,

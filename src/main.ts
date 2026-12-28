@@ -1,7 +1,10 @@
+import { frame, completeHistory } from './replay'
+import { verifyCard } from './proof'
+import './replay.css'
 import './style.css'
 import { amount, basket, fee, formatTime, goods, totals, unit } from './money'
 import { ic, safe, ext, explorer, short, human, origin, permalink, repo } from './lib'
-import { details, deployment, example, guide, remember, records, terminal } from './protocol'
+import { details, deployment, example, capFirst, guide, remember, records, terminal } from './protocol'
 import { slip } from './slip'
 import type { Basket, Order, Receipt, Session } from './types'
 
@@ -18,6 +21,10 @@ let pending = '',
   warning = '',
   timer = 0
 let lastReady = ''
+let step = 2
+const isExample = (id?: string) => id === capFirst.id || id === example.id
+const playing = () => !!current && step < 2 && completeHistory(current)
+const sharedUrl = () => (current ? permalink(current.id) + (playing() ? '&step=' + step : '') : origin())
 const active = () => current && sessions.get(current.id)
 const now = () => Math.floor(Date.now() / 1000)
 const isOpen = (ts: number) => now() < ts
@@ -30,7 +37,8 @@ const draft = (): Order => ({
 })
 const list = () =>
   [...sessions.values()].map((s) => s.receipt).concat(records().filter((r) => !sessions.has(r.id)))
-const recorded = (id: string) => (example?.id === id ? example : list().find((r) => r.id === id))
+const recorded = (id: string) =>
+  example?.id === id ? example : id === capFirst.id ? capFirst : list().find((r) => r.id === id)
 function say(message: string) {
   clearTimeout(timer)
   toast.textContent = message
@@ -44,12 +52,12 @@ function modal(title: string, body: string) {
 }
 function showHistory() {
   const item = (r: Receipt) =>
-    `<button class="record" data-do="load" data-id="${safe(r.id)}"><span><b>${example === r ? 'Example · ' : ''}#${safe(short(r.id, 5))}</b><small>${human(r.order.opened)}</small></span><span>${amount(totals(r.order).paid)} XLM<small>${terminal(r.order) ? 'Closed' : sessions.has(r.id) ? 'Active tab' : 'Saved'}</small></span>${ic('ChevronRight')}</button>`
+    `<button class="record" data-do="load" data-id="${safe(r.id)}"><span><b>${example === r ? 'Refund first · ' : r === capFirst ? 'Payout first · ' : ''}#${safe(short(r.id, 5))}</b><small>${human(r.order.opened)}</small></span><span>${amount(totals(r.order).paid)} XLM<small>${terminal(r.order) ? 'Closed' : sessions.has(r.id) ? 'Active tab' : 'Saved'}</small></span>${ic('ChevronRight')}</button>`
   const mine = list()
   modal(
     'Receipts',
     `<div class="detail">
- ${example ? item(example) : ''}<h3>In this browser</h3>
+ ${example ? item(example) : ''}${item(capFirst)}<h3>In this browser</h3>
  ${mine.map(item).join('') || '<p>Your test checkouts will appear here.</p>'}
  <p class="small">Records contain public order details only. Check Stellar for the latest state.</p>
  <h3>Find an order on Stellar</h3>
@@ -74,11 +82,11 @@ function edit() {
  <button class="textlink" data-do="reset">${ic('RotateCcw', 14)} Reset defaults</button></div>`,
   )
 }
-function lineRows(order: Order) {
+function lineRows(order: Order, at?: number) {
   return order.lines
     .map((l, i) => {
       const g = goods[i],
-        open = isOpen(l.unlock)
+        open = at !== undefined ? at < l.unlock : isOpen(l.unlock)
       const state = !current || l.status === 0 ? '' : l.status === 1 ? 'Refunded' : 'Paid out'
       const icon = l.status === 1 ? 'Undo2' : 'Check'
       const note = !current
@@ -93,7 +101,7 @@ function lineRows(order: Order) {
       const label = g?.name ?? 'Item ' + (i + 1)
       const canRelease = current && !open && (mode === 'live' || guests.has(current.id))
       const action =
-        (active() || canRelease) && !l.status
+        at === undefined && (active() || canRelease) && !l.status
           ? `<button class="mini ${open ? '' : 'pay'}" data-do="${open ? 'refund' : 'settle'}" data-index="${i}" aria-label="${open ? 'Refund' : 'Release'} ${label}">${open ? 'Refund' : 'Release'} ${ic(open ? 'Undo2' : 'ArrowRight', 14)}</button>`
           : ''
       return `<div class="item">
@@ -101,7 +109,7 @@ function lineRows(order: Order) {
    <div class="product"><h3>${label}</h3>
    <span class="creator">${g?.creator ?? 'Creator ' + (i + 1)} · ${l.bps / 100}% commission</span>
    <span class="timing ${state ? 'closed' : ''}">${ic(state ? icon : 'Clock3', 14)}
-    ${state ? state : !current ? formatWindow(l.unlock) + ' return window' : open ? `<span data-unlock="${l.unlock}">${formatTime(l.unlock - now())}</span> to return` : 'Window closed'}</span>
+    ${state ? state : !current ? formatWindow(l.unlock) + ' return window' : open ? `<span data-unlock="${l.unlock}">${formatTime(l.unlock - (at ?? now()))}</span> ${at === undefined ? 'to return' : 'left then'}` : 'Window closed'}</span>
    </div>
    <div class="price"><b>${amount(BigInt(l.gross))} <small>XLM</small></b>
    ${action || `<span>${note || ''}</span>`}</div>
@@ -113,7 +121,17 @@ function intro(order: Order) {
   const done = terminal(order)
   const hasRefund = order.lines.some((l) => l.status === 1)
   const hasPaid = order.lines.some((l) => l.status === 2)
-  const sample = current?.id === example?.id
+  const sample = current && isExample(current.id)
+  if (current && playing()) {
+    const snap = frame(current, step)
+    const title =
+      step === 0
+        ? 'One payment.<br><em>Two clocks.</em>'
+        : current.actions[0].kind === 'settle'
+          ? 'One paid out.<br><em>One still held.</em>'
+          : 'One returned.<br><em>One still held.</em>'
+    return `<div class="eyebrow"><i></i>Replay · Ledger ${snap.ledger}</div><h1>${title}</h1><p class="intro">${snap.message}</p>`
+  }
   const title = !current
     ? 'One checkout.<br><em>Two outcomes.</em>'
     : done
@@ -152,8 +170,8 @@ function controls(order: Order) {
     )
   return (
     error +
-    `<div class="actions"><button class="primary" data-do="proof">${ic('ReceiptText', 18)} Inspect receipt</button><button class="minor" data-do="refresh">${ic('RefreshCcw', 15)} Check Stellar</button></div>
- <div class="disclaimer">${ic('ShieldCheck', 15)} ${active() && !terminal(order) ? 'Keep this tab open. Signing keys stay here.' : mode === 'saved' ? 'Stored record · Check Stellar for a live read' : 'Order state confirmed by Stellar Testnet'}</div>
+    `<div class="actions"><button class="primary" data-do="proof">${ic('ReceiptText', 18)} ${playing() ? 'Inspect final receipt' : 'Inspect receipt'}</button><button class="minor" data-do="refresh">${ic('RefreshCcw', 15)} Check Stellar</button></div>
+ <div class="disclaimer">${ic('ShieldCheck', 15)} ${playing() ? 'Replay from recorded Testnet events' : active() && !terminal(order) ? 'Keep this tab open. Signing keys stay here.' : mode === 'saved' ? 'Stored record · Check Stellar for a live read' : 'Order state confirmed by Stellar Testnet'}</div>
  <button class="textlink sample" data-do="home">${ic('Plus', 16)} New checkout</button>`
   )
 }
@@ -163,16 +181,26 @@ function updateBusy(text: string) {
   if (el) el.textContent = text
   else render()
 }
+function timeline(r: Receipt) {
+  if (!completeHistory(r)) return ''
+  const options = ['Funded', ...r.actions.map((a) => (a.kind === 'settle' ? 'Paid out' : 'Refunded'))]
+  return `<div class="timeline" role="group" aria-label="Replay order">
+ ${options.map((label, i) => `<button data-do="step" data-index="${i}" aria-pressed="${step === i}"><span>${label}</span><small>${i ? '+' + (r.actions[i - 1].at - r.order.opened) + 's' : 'Start'}</small></button>`).join('')}
+ </div>`
+}
 function render() {
-  const order = current?.order ?? draft()
+  const snap = current && playing() ? frame(current, step) : undefined
+  const order = snap?.order ?? current?.order ?? draft()
+  document.querySelector<HTMLAnchorElement>('#merchant')!.target =
+    pending || sessions.size ? '_blank' : '_self'
   lastReady = order.lines.map((l) => isOpen(l.unlock)).join()
   app.innerHTML = `<section class="checkout">
  ${intro(order)}
  <div class="cart-head"><strong>${current ? 'Order' : 'Your items'} <small>${current ? '#' + safe(short(current.id, 4)) : '(' + order.lines.length + ')'}</small></strong>
  ${current ? `<button class="textlink" data-do="copy">${ic('Link2', 15)} Copy link</button>` : `<button class="textlink" data-do="edit">${ic('SlidersHorizontal', 15)} Edit terms</button>`}</div>
- <div class="items">${lineRows(order)}</div>
+ ${current ? timeline(current) : ''}<div class="items">${lineRows(order, snap?.at)}</div>
  <div class="buttons">${controls(order)}</div></section>
- ${slip(order, current)}`
+ ${slip(order, current, !!snap)}`
   document.querySelectorAll<HTMLButtonElement>('button[data-do]').forEach((el) => {
     el.disabled = !!pending && !['guide', 'close'].includes(el.dataset.do!)
   })
@@ -185,11 +213,12 @@ function render() {
       ),
     )
 }
-function select(r?: Receipt, via: typeof mode = 'saved') {
+function select(r?: Receipt, via: typeof mode = 'saved', initial = 2) {
+  step = r && completeHistory(r) && [0, 1].includes(initial) ? initial : 2
   current = r
   mode = via
   warning = ''
-  history.replaceState(null, '', r ? permalink(r.id) : origin())
+  history.replaceState(null, '', sharedUrl())
 }
 async function run(task: () => Promise<void>, msg: string) {
   if (pending) return
@@ -236,15 +265,15 @@ async function act(kind: 'refund' | 'settle', i: number) {
     }
   }, 'Checking this item…')
 }
-async function refresh(id: string) {
+async function refresh(id: string, initial = 2) {
   await run(async () => {
     const { lookup } = await import('./trace')
     const saved = recorded(id)
     const receipt = await lookup(contract, id, saved)
     sessions.get(id)?.observe(receipt)
     guests.get(id)?.observe(receipt)
-    select(receipt, 'live')
-    if (id !== example?.id) remember(receipt)
+    select(receipt, 'live', initial)
+    if (!isExample(id)) remember(receipt)
     say('Order read from the live contract')
   }, 'Reading this order from Stellar…')
 }
@@ -284,6 +313,11 @@ document.addEventListener('click', (event) => {
     return
   }
   if (action === 'close') return dialog.close()
+  if (action === 'verify' && current) {
+    const card = dialog.querySelector<HTMLElement>('#audit-card')
+    if (card) void verifyCard(current, card)
+    return
+  }
   if (action === 'guide') return modal('How it works', guide())
   if (pending) return
   dialog.close()
@@ -297,17 +331,25 @@ document.addEventListener('click', (event) => {
       break
     case 'pay':
       return void checkout()
+    case 'step':
+      if (!current || !completeHistory(current)) return
+      select(current, mode, Number(index))
+      render()
+      app
+        .querySelector<HTMLButtonElement>('[data-do=step][aria-pressed=true]')
+        ?.focus({ preventScroll: true })
+      return
     case 'refund':
     case 'settle':
       return void act(action, Number(index))
     case 'proof':
-      if (current) return modal('Payment proof', details(current))
+      if (current) return modal(playing() ? 'Final receipt' : 'Payment proof', details(current))
       return
     case 'refresh':
       if (current) void refresh(current.id)
       return
     case 'copy':
-      if (current) void copy(permalink(current.id))
+      if (current) void copy(sharedUrl())
       return
     case 'load':
       select(recorded(id!), sessions.has(id!) ? 'active' : 'saved')
@@ -341,6 +383,7 @@ document.querySelector('#foot')!.innerHTML = [
   ext(repo, 'GitHub'),
 ].join('')
 const id = new URLSearchParams(location.search).get('order')
-if (id && recorded(id)) select(recorded(id))
+const initialStep = Number(new URLSearchParams(location.search).get('step') ?? 2)
+if (id && recorded(id)) select(recorded(id), 'saved', initialStep)
 render()
-if (id) void refresh(id)
+if (id) void refresh(id, initialStep)

@@ -1,18 +1,14 @@
+import { auditCard } from './proof'
+import cap from '../evidence/cap-first.json' with { type: 'json' }
+import metadata from '../evidence/deployment.json' with { type: 'json' }
+import reference from '../evidence/example.json' with { type: 'json' }
 import type { Order, Receipt, Tx } from './types'
 import { amount, fee, totals } from './money'
 import { ic, safe, ext, explorer, short, human } from './lib'
 
-export const deployment = (Object.values(
-  import.meta.glob('../evidence/deployment.json', { import: 'default', eager: true }),
-)[0] ?? {}) as {
-  contract: string
-  wasmSha256: string
-  deploy: Omit<Tx, 'at'> & { at: string }
-  token: string
-}
-export const example = Object.values(
-  import.meta.glob('../evidence/example.json', { import: 'default', eager: true }),
-)[0] as Receipt | undefined
+export const deployment = metadata
+export const example = reference as Receipt
+export const capFirst = cap as Receipt
 export const fromHere = (r: Receipt) => r.contract === deployment.contract && /^[1-9]\d{0,19}$/.test(r.id)
 export function records(): Receipt[] {
   let list: Receipt[] = []
@@ -64,6 +60,7 @@ export function details(r: Receipt) {
     `<div class="event"><div><b>${safe(label)}</b><span>Ledger ${safe(tx.ledger)} · ${human(tx.at)}</span></div>${ext(explorer('tx', tx.hash), short(tx.hash))}</div>`
   return `<div class="detail">
  <div class="audit-sum">${ic('ScanLine', 24)}<div><b>Order ${safe(r.id)}</b><p>${human(r.order.opened)}</p></div></div>
+ ${auditCard()}
  <h3>Where the payment went</h3>
  <div class="math">${[
    ['Funded', t.paid],
@@ -96,7 +93,7 @@ export const guide = () => `<div class="detail">
  <h3>3 · Release the cap</h3>
  <p>After its deadline anyone can trigger the fixed split. The contract sends both shares in one transaction. Each line can close only once. Deadlines run on ledger time, shortened to seconds and minutes for this demo.</p>
  <h3>4 · Check the proof</h3>
- <p>Open the receipt to compare amounts, view Stellar Explorer, or re-read this order directly from the deployed contract. Try opening a shared link in a different browser. It can trigger a payout after the cutoff using a fresh account, with no control over where the funds go. The countdown is an estimate. The ledger decides.</p>
+ <p>Open the receipt to compare amounts, view Stellar Explorer, or re-read this order directly from the deployed contract. Try opening a shared link in a different browser. It can trigger a payout after the cutoff using a fresh account, with no control over where the funds go. Choose Verify transfers to reconcile the receipt against each native XLM balance change. The countdown is an estimate. The ledger decides.</p>
  <p class="small">Testnet prototype. Merchants decide eligibility. No shipping verification, arbitration, partial-unit refunds or automatic scheduler. Keys stay in this tab’s memory. Refreshing ends your ability to approve refunds. Historical orders remain readable while the ledger data is available.</p>
  ${deployment.contract ? ext(explorer('contract', deployment.contract), 'View Soroban contract') : ''}
  </div>`
