@@ -1,10 +1,10 @@
 import { frame, completeHistory } from './replay'
-import { verifyCard } from './proof'
+import { verifyCard, contractInfo, checkCode } from './proof'
 import './replay.css'
 import './style.css'
 import { amount, basket, fee, formatTime, goods, totals, unit } from './money'
 import { ic, safe, ext, explorer, short, human, origin, permalink, repo } from './lib'
-import { details, deployment, example, capFirst, guide, remember, records, terminal } from './protocol'
+import { details, deployment, example, capFirst, film, guide, remember, records, terminal } from './protocol'
 import { slip } from './slip'
 import type { Basket, Order, Receipt, Session } from './types'
 
@@ -22,7 +22,8 @@ let pending = '',
   timer = 0
 let lastReady = ''
 let step = 2
-const isExample = (id?: string) => id === capFirst.id || id === example.id
+const examples = [capFirst, example, film]
+const isExample = (id?: string) => examples.some((r) => r.id === id)
 const playing = () => !!current && step < 2 && completeHistory(current)
 const sharedUrl = () => (current ? permalink(current.id) + (playing() ? '&step=' + step : '') : origin())
 const active = () => current && sessions.get(current.id)
@@ -37,8 +38,7 @@ const draft = (): Order => ({
 })
 const list = () =>
   [...sessions.values()].map((s) => s.receipt).concat(records().filter((r) => !sessions.has(r.id)))
-const recorded = (id: string) =>
-  example?.id === id ? example : id === capFirst.id ? capFirst : list().find((r) => r.id === id)
+const recorded = (id: string) => examples.find((r) => r.id === id) ?? list().find((r) => r.id === id)
 function say(message: string) {
   clearTimeout(timer)
   toast.textContent = message
@@ -52,16 +52,16 @@ function modal(title: string, body: string) {
 }
 function showHistory() {
   const item = (r: Receipt) =>
-    `<button class="record" data-do="load" data-id="${safe(r.id)}"><span><b>${example === r ? 'Refund first · ' : r === capFirst ? 'Payout first · ' : ''}#${safe(short(r.id, 5))}</b><small>${human(r.order.opened)}</small></span><span>${amount(totals(r.order).paid)} XLM<small>${terminal(r.order) ? 'Closed' : sessions.has(r.id) ? 'Active tab' : 'Saved'}</small></span>${ic('ChevronRight')}</button>`
+    `<button class="record" data-do="load" data-id="${safe(r.id)}"><span><b>${example === r ? 'Refund first · ' : r === capFirst ? 'Payout first · ' : r === film ? 'Video · ' : ''}#${safe(short(r.id, 5))}</b><small>${human(r.order.opened)}</small></span><span>${amount(totals(r.order).paid)} XLM<small>${terminal(r.order) ? 'Closed' : sessions.has(r.id) ? 'Active tab' : 'Saved'}</small></span>${ic('ChevronRight')}</button>`
   const mine = list()
   modal(
     'Receipts',
     `<div class="detail">
- ${example ? item(example) : ''}${item(capFirst)}<h3>In this browser</h3>
+ ${example ? item(example) : ''}${item(capFirst)}${item(film)}<h3>In this browser</h3>
  ${mine.map(item).join('') || '<p>Your test checkouts will appear here.</p>'}
  <p class="small">Records contain public order details only. Check Stellar for the latest state.</p>
  <h3>Find an order on Stellar</h3>
- <form id="lookup"><input name="id" aria-label="Order number" inputmode="numeric" pattern="[1-9][0-9]{0,19}" placeholder="Order number" required><button class="minor">Look up</button></form>
+ <form id="lookup"><input name="orderNumber" aria-label="Order number" inputmode="numeric" pattern="[1-9][0-9]{0,19}" placeholder="Order number" required><button class="minor">Look up</button></form>
  </div>`,
   )
 }
@@ -133,7 +133,7 @@ function intro(order: Order) {
     return `<div class="eyebrow"><i></i>Replay · Ledger ${snap.ledger}</div><h1>${title}</h1><p class="intro">${snap.message}</p>`
   }
   const title = !current
-    ? 'One checkout.<br><em>Two outcomes.</em>'
+    ? 'One payment.<br><em>Two deadlines.</em>'
     : done
       ? hasRefund && hasPaid && order.lines.length === 2
         ? 'One returned.<br><em>One paid out.</em>'
@@ -142,7 +142,7 @@ function intro(order: Order) {
         ? 'Payment held.<br><em>Choose by item.</em>'
         : 'Order open.<br><em>Shared receipt.</em>'
   const desc = !current
-    ? 'Return the tote. Keep the cap. Only the creator behind the item you keep gets paid.'
+    ? 'Only the store can refund an item early. Once its window closes, anyone can release the fixed split.'
     : done
       ? 'The escrow is empty. Check each transfer against the original payment on Stellar.'
       : !active()
@@ -154,7 +154,7 @@ function intro(order: Order) {
           : order.lines[1]?.status === 0
             ? 'Release the cap to pay its creator and the store together when the timer ends.'
             : 'Each item settles separately. A refund goes back to the original buyer.'
-  return `<div class="eyebrow"><i></i>${!current ? 'Creator checkout' : mode === 'saved' ? (sample ? 'Recorded testnet example' : 'Saved receipt') : mode === 'live' ? 'Read from Stellar' : 'Confirmed on Stellar'}</div>
+  return `<div class="eyebrow"><i></i>${!current ? 'Soroban escrow · Stellar Testnet' : mode === 'saved' ? (sample ? 'Recorded testnet example' : 'Saved receipt') : mode === 'live' ? 'Read from Stellar' : 'Confirmed on Stellar'}</div>
  <h1>${title}</h1><p class="intro">${desc}</p>`
 }
 function controls(order: Order) {
@@ -166,7 +166,7 @@ function controls(order: Order) {
       error +
       `<button class="primary" data-do="pay">Pay ${amount(totals(order).paid)} XLM ${ic('ArrowRight', 21)}</button>
  <div class="disclaimer">${ic('LockKeyhole', 14)} Free test XLM · No wallet required</div>
- ${example ? `<button class="textlink sample" data-do="load" data-id="${example.id}">${ic('ReceiptText', 16)} View a completed order ${ic('ArrowUpRight', 15)}</button>` : ''}`
+ <button class="textlink sample" data-do="load" data-id="${capFirst.id}" data-index="1">${ic('ReceiptText', 16)} Replay a Testnet payout ${ic('ArrowUpRight', 15)}</button>`
     )
   return (
     error +
@@ -200,7 +200,7 @@ function render() {
  ${current ? `<button class="textlink" data-do="copy">${ic('Link2', 15)} Copy link</button>` : `<button class="textlink" data-do="edit">${ic('SlidersHorizontal', 15)} Edit terms</button>`}</div>
  ${current ? timeline(current) : ''}<div class="items">${lineRows(order, snap?.at)}</div>
  <div class="buttons">${controls(order)}</div></section>
- ${slip(order, current, !!snap)}`
+ ${slip(order, current, !!snap, sharedUrl())}`
   document.querySelectorAll<HTMLButtonElement>('button[data-do]').forEach((el) => {
     el.disabled = !!pending && !['guide', 'close'].includes(el.dataset.do!)
   })
@@ -292,10 +292,11 @@ document.addEventListener('submit', (event) => {
   const form = event.target as HTMLFormElement
   const data = new FormData(form)
   dialog.close()
-  if (form.id === 'lookup') {
-    void refresh(String(data.get('id')))
+  if (form.matches('#lookup')) {
+    void refresh(String(data.get('orderNumber')))
     return
   }
+  if (!form.matches('#edit')) return
   cart = cart.map((_, i) => ({
     gross: String((BigInt(Math.round(Number(data.get('price' + i)) * 100)) * unit) / 100n),
     bps: Number(data.get('rate' + i)) * 100,
@@ -316,6 +317,15 @@ document.addEventListener('click', (event) => {
   if (action === 'verify' && current) {
     const card = dialog.querySelector<HTMLElement>('#audit-card')
     if (card) void verifyCard(current, card)
+    return
+  }
+  if (action === 'contract') {
+    modal('Soroban escrow', contractInfo())
+    return
+  }
+  if (action === 'attest') {
+    const status = dialog.querySelector<HTMLElement>('#code-check')
+    if (status) void checkCode(status)
     return
   }
   if (action === 'guide') return modal('How it works', guide())
@@ -352,7 +362,7 @@ document.addEventListener('click', (event) => {
       if (current) void copy(sharedUrl())
       return
     case 'load':
-      select(recorded(id!), sessions.has(id!) ? 'active' : 'saved')
+      select(recorded(id!), sessions.has(id!) ? 'active' : 'saved', Number(index ?? 2))
       break
     default:
       select()
@@ -386,4 +396,6 @@ const id = new URLSearchParams(location.search).get('order')
 const initialStep = Number(new URLSearchParams(location.search).get('step') ?? 2)
 if (id && recorded(id)) select(recorded(id), 'saved', initialStep)
 render()
-if (id) void refresh(id, initialStep)
+// Bundled examples open instantly even when RPC is down. Only explicit checks label them live.
+if (id && !isExample(id)) void refresh(id, initialStep)
+if (!id && location.hash === '#contract') modal('Soroban escrow', contractInfo())

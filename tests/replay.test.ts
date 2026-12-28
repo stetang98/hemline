@@ -2,13 +2,14 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import example from '../evidence/example.json' with { type: 'json' }
 import other from '../evidence/cap-first.json' with { type: 'json' }
+import film from '../evidence/film.json' with { type: 'json' }
 import type { Receipt } from '../src/types'
 import { frame, completeHistory, transferCsv } from '../src/replay'
 import { totals } from '../src/money'
 import { csv } from '../src/export'
 
 test('two real event orders produce two different intermediate balances without rewriting final state', () => {
-  for (const r of [example, other] as Receipt[]) {
+  for (const r of [example, other, film] as Receipt[]) {
     const before = structuredClone(r)
     assert.equal(totals(frame(r, 0).order).held, 1200000000n)
     const middle = frame(r, 1)

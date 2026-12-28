@@ -1,5 +1,5 @@
 import { Address, Asset, Networks, StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk/base'
-import deployment from '../../evidence/deployment.json' with { type: 'json' }
+import deployment from '../deployment.ts'
 import { destination, encodeTerms, orderId } from '../chain/codec.ts'
 import { fee, totals } from '../money.ts'
 import type { Receipt, Tx } from '../types.ts'

@@ -1,6 +1,6 @@
 import { Address, Asset, Contract, hash, Networks, xdr } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
-import deployment from '../evidence/deployment.json' with { type: 'json' }
+import deployment from './deployment.ts'
 
 function unavailable(): never {
   throw new Error('Testnet RPC unavailable. Please retry.')

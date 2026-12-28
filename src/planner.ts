@@ -107,6 +107,9 @@ el<HTMLAnchorElement>('sample').href = 'data:text/csv;charset=utf-8,' + encodeUR
 el('import').insertAdjacentHTML('afterbegin', ic('Plus', 18))
 el('export').insertAdjacentHTML('afterbegin', ic('ArrowUpRight', 17))
 slider.oninput = refresh
+// History traversal may restore form controls after pageshow. Recalculate once restoration finishes.
+window.addEventListener('pageshow', () => requestAnimationFrame(refresh))
+window.addEventListener('popstate', () => requestAnimationFrame(refresh))
 el('prev').onclick = () => {
   page--
   table()
@@ -144,6 +147,7 @@ file.onchange = async () => {
   }
 }
 el('export').onclick = () => {
+  refresh()
   const lines = report.details.map(({ row, fee, status, baseline, deadline }) => [
     isSample ? 'Illustrative' : 'Imported',
     row.order,

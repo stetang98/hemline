@@ -133,3 +133,28 @@
     font-size: 12px;
   }
 }
+
+button.network:hover {
+  background: #d8e7d6;
+}
+.digest {
+  display: block;
+  overflow-wrap: anywhere;
+  font: 13px/1.5 var(--mono);
+}
+.math.rules > div {
+  font: 14px/1.35 var(--sans);
+  padding: 6px 0;
+}
+.math.rules b {
+  text-align: right;
+}
+@media (max-width: 430px) {
+  .math.rules > div {
+    font-size: 13px;
+  }
+  button.network {
+    gap: 7px;
+    padding: 8px 9px;
+  }
+}

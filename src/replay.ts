@@ -49,7 +49,7 @@ export function frame(r: Receipt, step: number) {
         ? `The buyer got ${amount(BigInt(l.gross))} XLM back. The other ${amount(held)} XLM stayed in escrow.`
         : `The creator received ${amount(fee(l))} XLM. ` +
           (remaining
-            ? `The other ${amount(held)} XLM was still refundable for ${remaining} seconds.`
+            ? `The ${amount(held)} XLM item had ${remaining} seconds left in its return window.`
             : `The other ${amount(held)} XLM was still held.`)
   }
   return { order, at: last.at, ledger: last.ledger, message }

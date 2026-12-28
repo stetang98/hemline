@@ -1,12 +1,14 @@
 import { auditCard } from './proof'
 import cap from '../evidence/cap-first.json' with { type: 'json' }
-import metadata from '../evidence/deployment.json' with { type: 'json' }
+import metadata from './deployment.ts'
+import recording from '../evidence/film.json' with { type: 'json' }
 import reference from '../evidence/example.json' with { type: 'json' }
 import type { Order, Receipt, Tx } from './types'
 import { amount, fee, totals } from './money'
 import { ic, safe, ext, explorer, short, human } from './lib'
 
 export const deployment = metadata
+export const film = recording as Receipt
 export const example = reference as Receipt
 export const capFirst = cap as Receipt
 export const fromHere = (r: Receipt) => r.contract === deployment.contract && /^[1-9]\d{0,19}$/.test(r.id)

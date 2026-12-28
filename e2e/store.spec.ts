@@ -74,3 +74,23 @@ test('Both timelines are read-only. A missing RPC never earns a verification bad
   await page.getByRole('button', { name: /Refunded/ }).click()
   await expect(page.locator('.share').first()).toContainText('48.00')
 })
+
+test('History restoration keeps the slider, report and export in sync', async ({ page }) => {
+  await page.goto('/store.html')
+  await page.locator('#cover').click()
+  await expect(page.locator('#floor')).toHaveValue('11')
+  await page.getByRole('link', { name: 'Checkout', exact: true }).click()
+  await page.goBack()
+  const value = await page.locator('#floor').inputValue()
+  expect(['0', '11']).toContain(value)
+  await expect(page.locator('#late')).toHaveText(value === '11' ? '$0.00' : '$40.00')
+  await expect(page.locator('#days')).toHaveText(value === '11' ? '11 days' : 'Item terms')
+  const download = page.waitForEvent('download')
+  await page.locator('#export').click()
+  const csv = await readFile((await (await download).path())!, 'utf8')
+  expect(csv).toContain(
+    value === '11'
+      ? '"A105","Tee","40.00","1000","7","11","30","11","10","refunded"'
+      : '"A105","Tee","40.00","1000","7","0","30","7","10","late"',
+  )
+})

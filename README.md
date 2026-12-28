@@ -1,14 +1,21 @@
-# Hemline
+# Hemline · Programmable escrow on Stellar
 
-[**Try the checkout**](https://stetang98.github.io/hemline/) · [**Watch the 44-second demo**](https://stetang98.github.io/hemline/demo.mp4) · [**Inspect a settled order**](https://stetang98.github.io/hemline/?order=4206040964359205599) · [**Read the contract**](contract/src/lib.rs)
+**One native XLM payment can fund several items. Each has its own refund deadline and fixed payout.** Before a deadline only the store can refund the buyer. At or after it anyone can call the Soroban contract to settle that item, and the caller cannot change who gets paid.
+
+[**Replay the payout**](https://stetang98.github.io/hemline/?order=4117711649475388097&step=1) · [**Watch the 44-second demo**](https://stetang98.github.io/hemline/demo.mp4) · [**Verify deployed code**](https://stetang98.github.io/hemline/#contract) · [**Read the Rust**](contract/src/lib.rs)
 
 [![Hemline. Return the tote. Pay the cap’s creator.](docs/cover.png)](https://stetang98.github.io/hemline/)
 
-A shopper buys a tote recommended by Juno and a cap recommended by Remy. The tote comes back. Should Remy wait for someone else’s return to clear?
+A small creator storefront sells a 72 XLM tote and a 48 XLM cap. The cap’s creator should get paid when the cap’s window closes, even if the tote is still refundable. A database can calculate the split. The contract holds the actual proceeds and lets an unrelated fee payer execute it without a second store signature.
 
-**Hemline gives each item in a single payment its own return window.** A merchant can refund an item in full before its cutoff. After the cutoff anyone can release its fixed merchant and creator shares. The creator of a returned item never has to send an advance back.
+## See the contract in action
 
-Built for small creator storefronts on **Stellar Testnet** during Stellar Hacks — Full Orbit. The products, people and return policies are illustrative. Payments, authorizations, asset transfers and order state are real Testnet operations. No commercial partnership, sales or live pilot is claimed. [Merchant research and proposed pilot](docs/field-notes.md)
+1. Open [ledger 6481913](https://stetang98.github.io/hemline/?order=4117711649475388097&step=1). A visitor released the cap. Remy received **4.80** test XLM, the store received **43.20**, and the other **72.00** stayed in escrow. The tote had 270 seconds left on its clock.
+2. Select **Refunded +35s**. The store returned the 72 to the buyer five seconds after the cap payout. The cap proceeds did not move.
+3. Select **Inspect receipt → Verify transfers**. The browser checks all four native transfers across three transactions against Stellar Testnet. Export a CSV with recipient addresses, amounts in stroops and transaction hashes.
+4. Select [**Verify contract → Verify deployed code**](https://stetang98.github.io/hemline/#contract). The browser reads the current contract instance and Wasm bytes from the same ledger, checks the native XLM configuration and compares SHA-256 with the [deployment record](evidence/deployment.json). Rebuild below to compare the source independently.
+
+Replays start from saved events and never sign. Live checks rely on public Stellar RPC. Transaction history may expire before the contract itself. The code check works independently of past transactions. All funds are **Stellar Testnet** XLM. Products, people and policy settings are illustrative. No customer pilot or commercial integration has run.
 
 ## How to run
 
@@ -24,12 +31,22 @@ Open the local URL printed by Vite. No environment variables, wallet, keys, Rust
 
 1. Choose **Pay 120.00 XLM**. Friendbot provisions a disposable buyer. A setup transaction creates the merchant, creator and fee-payer accounts. The buyer funds both lines in one native XLM transfer.
 2. **Refund** the Market Tote in the original tab within five minutes. Only the merchant can approve that refund.
-3. Once the Studio Cap’s 15 seconds pass, select **Release**. The ledger decides eligibility. If a ledger is still closing, retry a few seconds later.
+3. Once the Studio Cap’s 15 seconds pass, select **Release**. The ledger decides eligibility. The client can wait for a closing ledger before signing.
 4. Inspect the receipt, then choose **Check Stellar** to read the contract again. Try **Edit terms** on a new order to change prices, rates or time limits.
 
 **Try the opposite order.** Copy the funded receipt link to a private window. Release the cap from there after its timer ends. The second browser gets a fresh Testnet account and cannot approve refunds or change recipients. In the original tab, choose **Check Stellar** and refund the tote. [A recorded two-browser run](https://stetang98.github.io/hemline/?order=4117711649475388097) shows the [cap split](https://stellar.expert/explorer/testnet/tx/27c52e0e4dd33be2c79f6ff0d2287024f6d96201d74d213fec46d9af7575edb7) before the [tote refund](https://stellar.expert/explorer/testnet/tx/af5903cb4ed5cc5d266b9c3663acc7dc94163e206526fccae3dfd43138186993).
 
-Keep the original tab open to retain the merchant key. Reloading discards it. The browser stores up to 24 public receipts and no signing secrets. If Friendbot is unavailable, **View a completed order** opens the recorded example immediately. Its label distinguishes saved data from live reads.
+Keep the original tab open to retain the merchant key. Reloading discards it. The browser stores up to 24 public receipts and no signing secrets. If Friendbot is unavailable, **Replay a Testnet payout** opens the recorded example immediately. Its label distinguishes saved data from live reads.
+
+## Where item deadlines help
+
+[**Compare return policies**](https://stetang98.github.io/hemline/store.html) · [Platform policies and pilot design](docs/field-notes.md) · [Existing alternatives](docs/landscape.md) · [Reproducible study](docs/retail-study.md)
+
+A single long hold delays every creator. Shortening every hold can strand a buyer’s refund. **For stores** compares the longest window in each basket with separate item deadlines on the same order history.
+
+- In the fictional USD sample, a day-10 refund for a $40 shirt arrives too late for a seven-day window. Selecting **Set minimum to 11 days** covers it. Commission on kept items becomes eligible 3.3 days earlier on average, weighted by commission amount. These are simulated eligibility dates. They do not measure actual earnings or executed payouts.
+- Import an anonymized CSV in [the six-column format](src/orders.csv). Use opaque IDs, USD prices, commission in basis points and whole days since payment. A blank refund day means no recorded refund. A refund on the deadline is already late. The planner reads at most 10,000 lines and 2 MB in browser memory. The production page blocks network connections and exports a per-item report locally.
+- In the public UCI Online Retail records from one UK retailer in 2010–11, 620 of 14,549 eligible multi-product invoices had matching cancellation entries for some products within 30 days. Among two-product invoices, 10 of 610 had one match. These are inferred accounting links. They cannot establish physical returns, current prevalence or adoption. [Method and limitations](docs/retail-study.md) · [Python script](research/retail.py) · [Aggregate results](evidence/retail.json)
 
 ## Follow the money
 
@@ -41,7 +58,7 @@ Reference order **4206040964359205599** used Protocol 30. [Deployment](evidence/
 | [Refund item 0](https://stellar.expert/explorer/testnet/tx/11d943a3453b606102a5c1e378fb87ee24b31d7e964448802bb278002ca62f61) | 6481805 | Buyer gets 72.00 back | 48.00 |
 | [Settle item 1](https://stellar.expert/explorer/testnet/tx/125ebd9cedcb77b8e082dc1f75c828cbc6e007b5543d09a3875a643f66a63df2) | 6481809 | Store gets 43.20 and Remy gets 4.80 | 0.00 |
 
-Network fees and setup balances are separate. The [video](docs/demo.mp4) records another browser run, order [1009172357603999537](https://stetang98.github.io/hemline/?order=1009172357603999537), with waits shortened.
+Network fees and setup balances are separate. The [video](docs/demo.mp4) follows a different [two-browser order](https://stetang98.github.io/hemline/?order=13806859094509159234) with waits shortened. Its [receipt](evidence/film.json) records a [payment](https://stellar.expert/explorer/testnet/tx/c99508aca776aa18b35cf65058da254558e8a1568ab1572319d0faddc7cd8fd6), [visitor settlement](https://stellar.expert/explorer/testnet/tx/978a67e26a98e131bd9555ca97e5c3169933b5979dbca7c23a479c25f6a8f451) and [merchant refund](https://stellar.expert/explorer/testnet/tx/235abcc4544b2fb8936f1237fd4afb99ffc89d5b447b2575dd1323d210ff6cec). The introductory [payout-first replay](evidence/cap-first.json) uses a third order. The recording has captions, shortened waits and a QR overlay linking to the same order on the public site.
 
 - [Soroban contract](https://stellar.expert/explorer/testnet/contract/CAOX5EZWLRCY2QE2EEZJLKBSQFZ62KWR7N4HXC6PKTS4EEQI3DBAMH5E) · `CAOX5EZWLRCY2QE2EEZJLKBSQFZ62KWR7N4HXC6PKTS4EEQI3DBAMH5E`
 - [Deploy transaction](https://stellar.expert/explorer/testnet/tx/08ed3977ec3a522ca1f8b88a78f70b226381782237ccee3baf8615c69f36e44b) · ledger 6481768
@@ -74,16 +91,18 @@ All accounting uses integer stroops. Creator proceeds are `floor(gross × basis 
 | --- | --- |
 | `npm run build` | Type-check and package the static app in `dist/` |
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
-| `npm run e2e` | Local production UI at four widths plus a simulated faucet failure. Build first. |
-| `LIVE_TESTNET=1 npm run e2e` | Also run a live two-browser checkout with two free faucet requests |
+| `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
+| `LIVE_TESTNET=1 npm run e2e` | Also check deployed code, perform a two-browser checkout and verify native transfers with test funds |
 | `npm run rehearse` | Create another real Testnet order from Node. Does not replace reference evidence. |
-| `npm run format:check` | Check TypeScript and application styles |
+| `npm run format:check` | Check application and test formatting |
+
+On December 28, 2026, the release candidate passed 46 TypeScript tests and 16 browser tests including [this two-browser Testnet checkout](https://stetang98.github.io/hemline/?order=9133363382995376117). The Rust suite passed the same 15 cases natively and against the compiled Wasm.
 
 The browser suite uses Chrome or Playwright Chromium. Install a browser with `npx playwright install chromium` if needed. The browser compatibility unit test reports a skip when no browser is present.
 
 ### Rebuild the contract
 
-Use Rust 1.96.1 and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.1.0 for the recorded build. The SDK requires the Stellar CLI build step. The following runs the same tests against native Rust and the optimized Wasm.
+Use Rust 1.96.1 and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.1.0 for the recorded build. The recorded build uses the Stellar CLI build step. The following runs the same tests against native Rust and the optimized Wasm.
 
 ```sh
 cd contract
@@ -97,7 +116,7 @@ Optional from the repository root, `npm run deploy:testnet` deploys a fresh inst
 
 ## Boundaries
 
-- This is a Testnet prototype. A checkout tab simulates the buyer and merchant roles using different keys. Merchant-signed quotes, real wallets, product attribution, fulfillment and proof of delivery belong in a commercial integration.
+- This is a Testnet prototype. The browser transfer verifier supports the demo’s single-invocation transaction shape and v4 metadata. A checkout tab simulates the buyer and merchant roles using different keys. Merchant-signed quotes, real wallets, product attribution, fulfillment and proof of delivery belong in a commercial integration.
 - Only full-line refunds are supported. The merchant decides whether to honor a return. The clock starts at payment. There is no dispute process, late clawback, partial quantity adjustment or automatic scheduler.
 - Holding gross proceeds costs the merchant liquidity. An expired item needs a caller to trigger payout. A missing recipient account must be restored or funded before retrying. Archived ledger entries may require restoration.
 - The UI uses recent contract events when available. Long-lived links can lose transaction history while the current order remains readable. The countdown estimates ledger time using the browser clock.

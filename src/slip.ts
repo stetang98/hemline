@@ -1,20 +1,20 @@
 import QRCode from 'qrcode'
 import type { Order, Receipt } from './types'
 import { amount, goods, fee, totals } from './money'
-import { brand, ic, safe, permalink } from './lib'
+import { brand, ic, safe } from './lib'
 import { terminal } from './protocol'
 
-export function qr(id: string) {
+function qr(url: string) {
   const {
     modules: { size, data },
-  } = QRCode.create(permalink(id), { errorCorrectionLevel: 'M' })
+  } = QRCode.create(url, { errorCorrectionLevel: 'M' })
   let path = ''
   for (let i = 0; i < data.length; i++)
     if (data[i]) path += 'M' + (i % size) + ' ' + Math.floor(i / size) + 'h1v1h-1z'
   return `<svg aria-label="Scan to read order" class="qr" viewBox="-3 -3 ${size + 6} ${size + 6}"><path fill="currentColor" d="${path}"/></svg>`
 }
 
-export function slip(order: Order, current: Receipt | undefined, replay = false) {
+export function slip(order: Order, current: Receipt | undefined, replay: boolean, url: string) {
   const t = totals(order),
     done = terminal(order)
   const rows = current
@@ -49,7 +49,7 @@ export function slip(order: Order, current: Receipt | undefined, replay = false)
   <div class="cut"></div>
   ${
     current
-      ? `<div class="scan">${qr(current.id)}<div><button class="textlink" data-do="proof">${replay ? 'Final proof' : 'Inspect proof'} ${ic('ArrowUpRight', 15)}</button><button class="textlink" data-do="copy">${ic('Link2', 14)} Copy link</button></div></div>`
+      ? `<div class="scan">${qr(url)}<div><button class="textlink" data-do="proof">${replay ? 'Final proof' : 'Inspect proof'} ${ic('ArrowUpRight', 15)}</button><button class="textlink" data-do="copy">${ic('Link2', 14)} Copy link</button></div></div>`
       : `<div class="barcode" aria-hidden="true"></div><div class="under">Powered by Soroban</div>`
   }
  </div></div>

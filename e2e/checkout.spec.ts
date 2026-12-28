@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import snapshot from '../evidence/example.json' with { type: 'json' }
+import snapshot from '../evidence/cap-first.json' with { type: 'json' }
 
 for (const width of [320, 390, 1024, 1440]) {
   test('editable terms and stored proof at ' + width, async ({ page }) => {
@@ -14,7 +14,9 @@ for (const width of [320, 390, 1024, 1440]) {
     await page.getByText('Update checkout').click()
     await expect(page.getByText('Pay 60.01 XLM')).toBeVisible()
     await expect(page.locator('.share').nth(1)).toContainText('1.8015')
-    await page.getByText('View a completed order').click()
+    await page.getByText('Replay a Testnet payout').click()
+    await expect(page.locator('.intro')).toContainText('270 seconds')
+    await page.getByRole('button', { name: /Refunded/ }).click()
     await expect(page.locator('.share').nth(3)).toContainText('4.80')
     await expect(page.locator('.share').nth(1)).toContainText('72.00')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -40,8 +42,8 @@ test('a faucet failure leaves the recorded demonstration usable', async ({ page 
   await page.goto('/')
   await page.getByText('Pay 120.00 XLM').click()
   await expect(page.locator('.warning')).toContainText('Friendbot')
-  await page.getByText('View a completed order').click()
-  await expect(page.getByText('Inspect receipt')).toBeEnabled()
+  await page.getByText('Replay a Testnet payout').click()
+  await expect(page.getByText('Inspect final receipt')).toBeEnabled()
 })
 
 async function confirmed(page: Page) {
@@ -54,6 +56,10 @@ test('live Testnet • a stranger settles the cap, then the merchant refunds the
 }) => {
   test.skip(!process.env.LIVE_TESTNET, 'Optional. Requires public RPC and two Testnet Friendbot requests.')
   await page.goto('/')
+  await page.getByRole('button', { name: /Verify contract/ }).click()
+  await page.getByText('Verify deployed code').click()
+  await expect(page.locator('#code-check')).toContainText('Deployed code matches', { timeout: 35000 })
+  await page.keyboard.press('Escape')
   await page.getByText('Pay 120.00 XLM').click()
   await confirmed(page)
   const shared = page.url()
@@ -92,4 +98,69 @@ test('live Testnet • a stranger settles the cap, then the merchant refunds the
   } finally {
     await guest.close()
   }
+})
+
+test('A bundled replay stays usable without waiting for RPC. The QR follows the chosen ledger.', async ({
+  page,
+}) => {
+  const requests: string[] = []
+  await page.route('https://soroban-testnet.stellar.org/**', (route) => {
+    requests.push(route.request().url())
+    return route.abort()
+  })
+  await page.goto('/?order=' + snapshot.id + '&step=1')
+  await expect(page.getByRole('button', { name: 'Inspect final receipt' })).toBeEnabled({ timeout: 1500 })
+  const qr = page.locator('.qr path')
+  const midway = await qr.getAttribute('d')
+  await page.getByRole('button', { name: /Funded/ }).click()
+  expect(page.url()).toContain('&step=0')
+  expect(await qr.getAttribute('d')).not.toBe(midway)
+  await page.getByRole('button', { name: /Paid out/ }).click()
+  expect(await qr.getAttribute('d')).toBe(midway)
+  await page.getByRole('button', { name: /Refunded/ }).click()
+  expect(page.url()).not.toContain('&step=')
+  expect(await qr.getAttribute('d')).not.toBe(midway)
+  expect(requests).toEqual([])
+})
+test('Lookup by button or Enter reaches RPC without changing the checkout terms', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  let requests = 0
+  await page.route('https://soroban-testnet.stellar.org/**', (route) => {
+    requests++
+    return route.abort()
+  })
+  await page.goto('/')
+  await page.getByText('Edit terms').click()
+  await page.locator('input[name=price0]').fill('12.01')
+  await page.getByText('Update checkout').click()
+  for (const submit of ['button', 'enter']) {
+    const before = requests
+    await page.getByRole('button', { name: 'Receipts', exact: true }).click()
+    const input = page.getByLabel('Order number')
+    await input.fill(snapshot.id)
+    if (submit === 'enter') await input.press('Enter')
+    else await page.getByRole('button', { name: 'Look up' }).click()
+    await expect(page.locator('.warning')).toBeVisible({ timeout: 20000 })
+    expect(requests).toBeGreaterThan(before)
+    await expect(page.getByText('Pay 60.01 XLM')).toBeEnabled()
+  }
+  expect(errors).toEqual([])
+})
+
+test('Contract proof identifies the deployed code and never asserts a match without a live read', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.route('https://soroban-testnet.stellar.org/**', (route) => route.abort())
+  await page.goto('/#contract')
+  await expect(page.locator('#code-check')).toContainText('Verify deployed code')
+  await page.getByRole('button', { name: 'Verify deployed code' }).click()
+  await expect(page.locator('#code-check')).toContainText('Could not verify code', { timeout: 18000 })
+  await expect(page.getByText('Deployed code matches')).toHaveCount(0)
+  const modal = page.getByRole('dialog')
+  expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: /Verify contract/ }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
 })
