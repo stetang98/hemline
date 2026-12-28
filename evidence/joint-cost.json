@@ -1,0 +1,162 @@
+{
+  "storeOnly": {
+    "total": "9536550",
+    "network": "TESTNET",
+    "unit": "XLM stroops",
+    "byRole": {
+      "store": "9527381",
+      "desk": "0",
+      "visitor": "9169",
+      "creator": "0"
+    },
+    "usdcTransfers": 7,
+    "calls": [
+      {
+        "hash": "f07be7630e8b910180abe201a441b4d3b5b706642d7d20901a75cae7c13a102a",
+        "ledger": 6483936,
+        "kind": "quote",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "5014134",
+        "refund": "657140",
+        "feeCharged": "4356994",
+        "usdcTransfers": 0,
+        "role": "store"
+      },
+      {
+        "hash": "fbc4a2f970d6045f0ca333e6c9a382c7758d33c8675628160444c345e390612e",
+        "ledger": 6483937,
+        "kind": "fund",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "5896949",
+        "refund": "771947",
+        "feeCharged": "5125002",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "40cb60f7b262c120a601ca840ea683d4ef37d5ed5100036103719dc828b5b718",
+        "ledger": 6483938,
+        "kind": "refund",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "14043",
+        "refund": "4966",
+        "feeCharged": "9077",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "9e610db478790654aca152510f6db296b4ec86b169d6ec1d56c69c2e6d6786d6",
+        "ledger": 6483939,
+        "kind": "refund",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "14043",
+        "refund": "4966",
+        "feeCharged": "9077",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "075855718d85f207ec1cd5fd47bfea655885c88a8faaefdf6a02c01fd6f305f2",
+        "ledger": 6483940,
+        "kind": "refund",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "14043",
+        "refund": "4966",
+        "feeCharged": "9077",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "74fbcff7c475971971b3f32157a5307ccf5ae2c7f7d5b19684ccd034fbdf5ce9",
+        "ledger": 6483941,
+        "kind": "refund",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "14043",
+        "refund": "4966",
+        "feeCharged": "9077",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "7ce9f1832546a1f1a0426867190c4236d2bfb668106079d419a7ab311dc9dbb5",
+        "ledger": 6483942,
+        "kind": "refund",
+        "source": "GDJ7MXXM533PZ2QQMPOYR2TFFJKZBIPZPSHGFFDSRJL7UM5H2U5HJIOU",
+        "debit": "14043",
+        "refund": "4966",
+        "feeCharged": "9077",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "555ca0b9ef3db0ff01d956db1a313f7efea46e96e8b654aed0bd67a745fc9cc8",
+        "ledger": 6483943,
+        "kind": "settle",
+        "source": "GDZG6N4ULU34PX2BDN6TK7ONMWYD6NEHQBV4YQXWLN3JUU6NIIJ5KDZ3",
+        "debit": "14176",
+        "refund": "5007",
+        "feeCharged": "9169",
+        "usdcTransfers": 1,
+        "role": "visitor"
+      }
+    ]
+  },
+  "joint": {
+    "total": "2580991",
+    "network": "TESTNET",
+    "unit": "XLM stroops",
+    "byRole": {
+      "store": "2563401",
+      "desk": "9012",
+      "visitor": "8578",
+      "creator": "0"
+    },
+    "usdcTransfers": 3,
+    "calls": [
+      {
+        "hash": "deeeacf8851c8869cb738f4a318e63bf417534ce09b68bf97d00b4a0565dd598",
+        "ledger": 6484879,
+        "kind": "reserve",
+        "source": "GC6OVDQZY3RJSO7G7BRYQG3X4BH465CPJAPQNQXIUS7GYUCAZWA5VKVW",
+        "debit": "2946152",
+        "refund": "387114",
+        "feeCharged": "2559038",
+        "usdcTransfers": 1,
+        "role": "store"
+      },
+      {
+        "hash": "f65b3dfa7c134449bfba9a87d0bc139ae4d04f7c326b17db1b6796058c77b209",
+        "ledger": 6484880,
+        "kind": "approve",
+        "source": "GC6OVDQZY3RJSO7G7BRYQG3X4BH465CPJAPQNQXIUS7GYUCAZWA5VKVW",
+        "debit": "9252",
+        "refund": "4889",
+        "feeCharged": "4363",
+        "usdcTransfers": 0,
+        "role": "store"
+      },
+      {
+        "hash": "8de3ba79214eee5caa22406bde929bc1b52a6de4604417e31f3546337fd5208b",
+        "ledger": 6484881,
+        "kind": "approve",
+        "source": "GAG366RGVVXGKGFYLIIHK4N6AZYCTK45XZE62ZZE5OLSYDMREI23P57M",
+        "debit": "13990",
+        "refund": "4978",
+        "feeCharged": "9012",
+        "usdcTransfers": 1,
+        "role": "desk"
+      },
+      {
+        "hash": "4e6af2a13bd955a877a7c310b539bfff2e2c5cbc7162c7111b64ae6b437ebc5f",
+        "ledger": 6484891,
+        "kind": "release",
+        "source": "GBYIPU2QHLULUWPOLCMCRMAEAWDC5Q3EFSIC7UQDMSGD23JO3AORWGLU",
+        "debit": "13549",
+        "refund": "4971",
+        "feeCharged": "8578",
+        "usdcTransfers": 1,
+        "role": "visitor"
+      }
+    ]
+  }
+}
