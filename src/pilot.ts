@@ -5,6 +5,8 @@ import './match.css'
 import './pilot.css'
 import { accuracy, audit, decision, header, type Costs, type Cycle } from './cycle'
 import { hundredths } from './fee-cost'
+import { unit } from './money'
+import { reserveCap } from './reserve-cap'
 import { csv, downloadCSV } from './export'
 
 const $ = (id: string) => document.getElementById(id)!
@@ -409,4 +411,39 @@ $('cashExample').onclick = () => {
     ['100', '35', '3', i === 1 ? '2' : '4'].forEach((v, n) => (input('cash' + i + n).value = v))
   calculateAdvance()
 }
+const reserveFields = ['reserveCap', 'reserveOpen', 'reserveFee'].map(input)
+const reserveUSD = (stroops: bigint) => usd(Number(stroops / (unit / 100n)))
+function calculateReserve(example = false) {
+  const target = $('reserveResult')
+  const [cap, open, fee] = reserveFields.map((field) => field.value.trim())
+  if (!cap || !open || !fee) {
+    target.textContent = 'Enter all three amounts. Use 0 if no fees are open. No savings assumed.'
+    return
+  }
+  try {
+    const { orders, remaining, gap } = reserveCap(cap, open, fee)
+    const balance =
+      remaining < 0n ? `Already ${reserveUSD(-remaining)} over the cap.` : `${reserveUSD(remaining)} left.`
+    const stop = orders
+      ? `referral #${(orders + 1n).toLocaleString('en-US')} in this batch`
+      : 'the next referral'
+    target.innerHTML = `
+      <div class="micro">${example ? 'Illustrative example' : 'Your estimate'}</div>
+      <h3>${orders.toLocaleString('en-US')} more open ${orders === 1n ? 'order' : 'orders'}</h3>
+      <p>${balance} The next fee would put you ${reserveUSD(gap)} over the cap.</p>
+      <strong>Stop before ${stop}.</strong>`
+  } catch (e) {
+    target.textContent = (e as Error).message
+  }
+}
+$('reserveInputs').oninput = () => calculateReserve()
+$('reserveExample').onclick = () => {
+  reserveFields.forEach((field, i) => (field.value = ['300', '0', '9'][i]))
+  calculateReserve(true)
+}
+$('reserveReset').onclick = () => {
+  for (const field of reserveFields) field.value = ''
+  calculateReserve()
+}
+calculateReserve()
 select('dispute')

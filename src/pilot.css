@@ -245,19 +245,19 @@
   }
 }
 
-.pilot #advance {
+.pilot :is(#advance, #reserve) {
   scroll-margin-top: 20px;
 }
-.pilot #advance .r-title {
+.pilot :is(#advance, #reserve) .r-title {
   margin: 14px 0;
 }
-.pilot #cashResult {
+.pilot :is(#cashResult, #reserveResult) {
   padding: 18px;
   background: #edf3e5;
   border-radius: 14px;
   overflow-wrap: anywhere;
 }
-.pilot #cashResult p {
+.pilot :is(#cashResult, #reserveResult) p {
   margin: 10px 0;
 }
 .pilot #advance a {
@@ -265,4 +265,17 @@
 }
 .pilot #advance details {
   margin-top: 14px;
+}
+#reserve .input-row {
+  grid-template-columns: 1fr minmax(108px, 36%);
+}
+#reserve .r-links {
+  margin-top: 12px;
+}
+#reserveResult h3 {
+  font: 580 24px/1.2 var(--serif);
+  margin-top: 8px;
+}
+#reserveResult strong {
+  color: #8d3b1b;
 }
