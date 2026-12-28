@@ -33,7 +33,7 @@
   width: 31%;
   text-align: left;
 }
-.pilot tbody tr:last-child {
+.pilot .r-card tbody tr:last-child {
   color: #186249;
   font-weight: 700;
 }
@@ -68,6 +68,26 @@
 }
 .pilot .finding h2 {
   margin: 4px 0 10px;
+}
+.pilot .finding table {
+  margin: 16px 0 6px;
+}
+.pilot .finding :is(th, td) {
+  width: 34%;
+  text-align: right;
+  border-color: #ffffff40;
+}
+.pilot .finding th:first-child {
+  width: 32%;
+  text-align: left;
+}
+.pilot .finding thead th,
+.pilot #impact-note {
+  font-size: 13px;
+  color: #d2e3d7;
+}
+.pilot #impact td:last-child b {
+  color: #ffbd97;
 }
 .pilot .finding a {
   margin-top: 22px;
@@ -108,6 +128,10 @@
   font-size: 15px;
   padding: 4px 0;
 }
+.pilot .cost-row small {
+  display: block;
+  color: var(--muted);
+}
 .pilot .input-row input {
   min-width: 0;
   width: 100%;
@@ -137,7 +161,15 @@
   font: 580 22px/1.25 var(--serif);
   margin: 9px 0 18px;
 }
+.pilot #save {
+  margin-top: 0;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .pilot #save:disabled {
+  color: var(--muted);
+  text-decoration: none;
   cursor: default;
 }
 .pilot #input {
@@ -167,6 +199,10 @@
   }
 }
 @media (max-width: 570px) {
+  .pilot .finding table,
+  .pilot .finding thead th {
+    font-size: 12px;
+  }
   .pilot .r-card :is(td, th) {
     font-size: 13px;
   }
@@ -187,6 +223,9 @@
   }
   .pilot .finding {
     order: -1;
+  }
+  .pilot .finding a {
+    font-size: 14px;
   }
   .pilot #protected {
     margin-top: 12px;

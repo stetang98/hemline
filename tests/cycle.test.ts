@@ -23,6 +23,21 @@ test('late even by one day-zero boundary, receipt before claim, independent outc
   assert.equal(c[1].centDays, 26500)
   assert.equal(decision(c, [inputs, inputs]).next, 'stop')
 })
+test('a late $29.99 mistake cannot cancel a $29.99 creator recovery in the same cycle', () => {
+  const [a, b] = run(
+    '1,O1,a,29.99,7,3,,0,29.99',
+    '1,O1,b,29.99,7,3,7,29.99,0',
+    '1,O1,c,5,7,3,6,5,5', // Both rules underpay. This is not a new mistake.
+    '1,O1,d,8,7,,,0,0', // Both rules overpay.
+    two,
+  )
+  assert.deepEqual([a.scheduled.under, a.scheduled.over], [2999, 2999])
+  assert.deepEqual([a.shop.under, a.shop.over, a.shop.errors], [3499, 800, 3])
+  assert.deepEqual([a.joint.under, a.joint.over, a.joint.errors], [500, 3799, 3])
+  assert.deepEqual([a.fixes, a.protected, a.mistakes, a.missed], [1, 2999, 1, 2999])
+  assert.deepEqual([b.fixes, b.protected, b.mistakes, b.missed], [1, 800, 0, 0])
+  assert.equal(decision([a, b], [inputs, inputs]).next, 'stop')
+})
 test('bad order pairing, missing outcomes, decimal amounts and absent cycles fail closed', () => {
   for (const row of [
     one,
@@ -43,12 +58,27 @@ test('bad order pairing, missing outcomes, decimal amounts and absent cycles fai
 })
 test('separate budget for enforcement, no transfer double counting and both cycles must clear', () => {
   const c = run(one, two)
-  assert.deepEqual(budget(c[0], inputs), { labor: 1000, financing: 5, offline: 900, onchain: -55 })
+  assert.deepEqual(budget(c[0], inputs), {
+    labor: 1000,
+    financing: 5,
+    offline: 900,
+    breakEven: 55,
+    onchain: -55,
+  })
   assert.equal(decision(c, [inputs, inputs]).next, 'local')
   const paid = { ...inputs, enforcement: 101 }
   assert.equal(decision(c, [paid, paid]).next, 'trial')
   assert.equal(decision(c, [paid, { ...paid, minutes: 2 }]).next, 'cost')
-  assert.equal(decision(c, [paid, { ...paid, enforcement: 57 }]).next, 'local')
+  const even = decision(c, [paid, { ...paid, enforcement: 57 }])
+  assert.deepEqual(
+    even.estimates.map((x) => [x.breakEven, x.onchain]),
+    [
+      [55, 46],
+      [57, 0],
+    ],
+  )
+  assert.equal(even.next, 'local')
+  assert.equal(decision(c, [paid, { ...paid, enforcement: 58 }]).next, 'trial')
   assert.equal(decision(run(one, two.replace('3,,0', '3,,8')), [paid, paid]).next, 'review')
   assert.equal(decision(run(one, two.replace('3,,0', ',,0')), [paid, paid]).next, 'review')
   for (const field of Object.keys(inputs)) assert.throws(() => budget(c[0], { ...inputs, [field]: -1 }))

@@ -19,6 +19,8 @@ function cycle() {
     fees: 0,
     matched: 0,
     centDays: 0,
+    fixes: 0,
+    mistakes: 0,
     protected: 0,
     missed: 0,
     changed: 0,
@@ -73,11 +75,17 @@ export function audit(text: string) {
     c.fees += r.fee
     c.centDays += r.fee * (joint === 0 ? Math.max(r.claim!, r.receipt!) : r.window)
     if (joint === 0) c.matched++
-    if (shop !== joint) {
-      c.changed++
-      if (joint === agreed) c.protected += r.fee
-      else c.missed += r.fee
+    // Compare each line before summing. The desk can only restore a fee withheld
+    // by the shop, so a fix recovers creator pay and a new mistake overpays it.
+    const improvement = Math.abs(shop - agreed) - Math.abs(joint - agreed)
+    if (improvement > 0) {
+      c.fixes++
+      c.protected += improvement
+    } else if (improvement < 0) {
+      c.mistakes++
+      c.missed += -improvement
     }
+    if (shop !== joint) c.changed++
     compare(c.scheduled, r.scheduled!, agreed)
     compare(c.shop, shop, agreed)
     compare(c.joint, joint, agreed)
@@ -108,7 +116,8 @@ export function budget(c: Cycle, input: Costs) {
   // Credit only invoiceable time that can actually be eliminated. Never treat a payout change as revenue.
   const labor = Math.floor((minutes * hourly) / 60)
   const financing = Number((BigInt(c.centDays) * BigInt(annual) + 3649999n) / 3650000n)
-  return { labor, financing, offline: labor - desk, onchain: enforcement - financing - network }
+  const breakEven = financing + network
+  return { labor, financing, offline: labor - desk, breakEven, onchain: enforcement - breakEven }
 }
 export function decision(cycles: Cycle[], costs: Costs[]) {
   if (cycles.length !== 2 || costs.length !== 2) throw Error('Supply two cost records.')

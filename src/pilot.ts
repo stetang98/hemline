@@ -82,6 +82,14 @@ function totals() {
     : 'Fictional · Compared with shop alone'
   $('tag').textContent = local ? 'Local data · Two cycles' : 'Fictional example · Two cycles'
   $('scores').innerHTML = table(cycles)
+  $('impact').innerHTML = cycles
+    .map((c, i) => {
+      const mistakes = `${c.mistakes} · ${usd(c.missed)}`
+      return `<tr><th scope="row">Cycle ${i + 1}</th>
+        <td>${c.fixes} · ${usd(c.protected)}</td>
+        <td>${c.mistakes ? `<b>${mistakes}</b>` : mistakes}</td></tr>`
+    })
+    .join('')
   $('split').innerHTML = cycles
     .map(
       (c, i) =>
@@ -97,18 +105,17 @@ function totals() {
     )
     .join('')
   $('protected').textContent = usd(protectedFees)
-  $('title').textContent = 'in correct fees restored'
+  $('title').textContent = 'in fees the creator would recover'
   $('finding').textContent =
     changed === 0
-      ? 'The warehouse changed no payouts. Start with the shop’s own records.'
+      ? 'The warehouse would change no payouts. Start with the shop’s own records.'
       : changed +
         ' of ' +
         cycles.reduce((n, c) => n + c.lines, 0) +
-        ' decisions changed. ' +
+        ' payouts would change. ' +
         (missed
-          ? usd(missed) +
-            ' also went to the creator in error. A missing or late confirmation can cost the shop.'
-          : 'These fees belong to the creator under the supplied decisions. The store pays more.')
+          ? 'Missing or late confirmations would add ' + usd(missed) + ' in overpayments.'
+          : 'The shop would pay more to cover the agreed fees.')
   if (errors)
     $('finding').textContent +=
       ' Stop for review. The joint rule disagrees with ' +
@@ -129,7 +136,7 @@ function totals() {
   }
   $('assumptions').hidden = local || policy !== null
   $('inputs').innerHTML =
-    '<div class="input-row"><b>Cost per cycle</b><b>First</b><b>Second</b></div>' +
+    '<div class="input-row"><b>Cost per cycle</b><b>Cycle 1</b><b>Cycle 2</b></div>' +
     costFields
       .map(
         ([name, label]) =>
@@ -168,6 +175,31 @@ function readCosts(i: number): Costs {
   }
   return c
 }
+function downloadTotals(outcome: string, estimates?: Record<string, string | number>[]) {
+  const rows = cycles.map((c, i) => {
+    const row: Record<string, string | number> = {
+      source: local ? 'import' : 'fictional',
+      cycle: i + 1,
+      lines: c.lines,
+      fee_cents: c.fees,
+      cent_days: c.centDays,
+      restored_cents: c.protected,
+      incorrectly_restored_cents: c.missed,
+      extra_fixes: c.fixes,
+      new_mistakes: c.mistakes,
+    }
+    for (const method of methods) {
+      row[method + '_short_cents'] = c[method].under
+      row[method + '_excess_cents'] = c[method].over
+      row[method + '_errors'] = c[method].errors
+    }
+    return { ...row, ...estimates?.[i], outcome }
+  })
+  downloadCSV(
+    estimates ? 'hemline-cycles.csv' : 'hemline-eligibility.csv',
+    csv([Object.keys(rows[0]), ...rows.map((row) => Object.values(row))]),
+  )
+}
 function estimate() {
   const btn = $('save') as HTMLButtonElement
   btn.disabled = true
@@ -179,7 +211,7 @@ function estimate() {
     prorate: 'Adjust by item at the shop. Skip escrow.',
     review: 'Review the exceptions. No repeat advantage.',
     cost: 'Review costs absorb the time saved.',
-    local: 'Use the local check. Funding costs extra.',
+    local: 'Use the local check. Enforcement needs a surplus in both cycles.',
     trial: 'Test with a budget owner before committing.',
   }
   const policy = accuracy(cycles)
@@ -189,34 +221,7 @@ function estimate() {
     $('inputs').hidden = true
     btn.hidden = false
     btn.disabled = false
-    btn.onclick = () =>
-      downloadCSV(
-        'hemline-eligibility.csv',
-        csv([
-          [
-            'source',
-            'cycle',
-            'lines',
-            'scheduled_errors',
-            'shop_errors',
-            'joint_errors',
-            'scheduled_excess_cents',
-            'scheduled_short_cents',
-            'outcome',
-          ],
-          ...cycles.map((c, i) => [
-            local ? 'import' : 'fictional',
-            i + 1,
-            c.lines,
-            c.scheduled.errors,
-            c.shop.errors,
-            c.joint.errors,
-            c.scheduled.over,
-            c.scheduled.under,
-            policy,
-          ]),
-        ]),
-      )
+    btn.onclick = () => downloadTotals(policy)
     return
   }
   $('inputs').hidden = false
@@ -224,82 +229,48 @@ function estimate() {
   try {
     const costs = [readCosts(0), readCosts(1)]
     const r = decision(cycles, costs)
-    const pair = (label: string, values: number[]) =>
-      '<div class="cost-row"><span>' +
-      label +
-      '</span><b>' +
-      usd(values[0]) +
-      '</b><b>' +
-      usd(values[1]) +
-      '</b></div>'
+    const pair = (label: string, value: (x: (typeof r.estimates)[number], i: number) => string) =>
+      `<div class="cost-row"><span>${label}</span>${r.estimates
+        .map((x, i) => `<b>${value(x, i)}</b>`)
+        .join('')}</div>`
     $('budget').innerHTML =
       '<div class="micro">' +
       (local ? 'Your estimates' : 'Illustrative costs') +
       '</div><h3>' +
       verdict[r.next] +
-      '</h3><div class="cost-row"><span>After costs</span><b>First</b><b>Second</b></div>' +
-      pair(
-        'Local check',
-        r.estimates.map((x) => x.offline),
-      ) +
-      pair(
-        'Enforcement only',
-        r.estimates.map((x) => x.onchain),
-      ) +
-      pair(
-        'Of which funding costs',
-        r.estimates.map((x) => x.financing),
-      )
+      '</h3><div class="cost-row"><span>Estimates</span><b>Cycle 1</b><b>Cycle 2</b></div>' +
+      pair('Local check after costs', (x) => usd(x.offline)) +
+      pair('Funding cost', (x) => usd(x.financing)) +
+      pair('Enforcement break-even', (x) => usd(x.breakEven)) +
+      pair('Extra costs avoided', (_, i) => usd(costs[i].enforcement)) +
+      pair('Enforcement balance', ({ onchain }) => {
+        const label = onchain > 0 ? 'Headroom' : onchain < 0 ? 'Gap' : 'Break-even'
+        return `${usd(onchain)}<small>${label}</small>`
+      })
     $('details').textContent =
-      'Local value is labor saved less desk cost. Enforcement adds only the extra costs avoided less financing and other chain costs. ' +
+      'Local value is labor saved less desk cost. Enforcement breaks even when extra costs avoided cover funding and other chain costs. ' +
       (r.next === 'local' || r.next === 'trial'
         ? 'The smaller local surplus is ' + usd(r.check) + ' per cycle before software fees. '
         : '') +
       'No payout changes count as savings.'
     btn.disabled = false
-    btn.onclick = () => {
-      const cols = methods.flatMap((m) => [m + '_short_cents', m + '_excess_cents', m + '_errors'])
-      downloadCSV(
-        'hemline-cycles.csv',
-        csv([
-          [
-            'source',
-            'cycle',
-            'lines',
-            'fee_cents',
-            'cent_days',
-            'restored_cents',
-            'incorrectly_restored_cents',
-            ...cols,
-            'minutes',
-            'hourly_cents',
-            'desk_cents',
-            'annual_bps',
-            'chain_cents',
-            'avoided_cents',
-            'financing_cents',
-            'local_surplus_cents',
-            'enforcement_surplus_cents',
-            'outcome',
-          ],
-          ...cycles.map((c, i) => [
-            local ? 'import' : 'fictional',
-            i + 1,
-            c.lines,
-            c.fees,
-            c.centDays,
-            c.protected,
-            c.missed,
-            ...methods.flatMap((m) => [c[m].under, c[m].over, c[m].errors]),
-            ...costFields.map(([name]) => costs[i][name]),
-            r.estimates[i].financing,
-            r.estimates[i].offline,
-            r.estimates[i].onchain,
-            r.next,
-          ]),
-        ]),
+    btn.onclick = () =>
+      downloadTotals(
+        r.next,
+        r.estimates.map((x, i) => ({
+          cost_source: local ? 'estimate' : 'illustrative',
+          minutes: costs[i].minutes,
+          hourly_cents: costs[i].hourly,
+          desk_cents: costs[i].desk,
+          annual_bps: costs[i].annual,
+          chain_cents: costs[i].network,
+          avoided_cents: costs[i].enforcement,
+          financing_cents: x.financing,
+          local_surplus_cents: x.offline,
+          enforcement_break_even_cents: x.breakEven,
+          enforcement_surplus_cents: x.onchain,
+        })),
       )
-    }
   } catch (e) {
     $('budget').textContent = e instanceof Error ? e.message : 'Check the costs.'
   }
@@ -309,7 +280,18 @@ function clear() {
   cycles = []
   $('save').onclick = null
   $('results').hidden = true
-  for (const id of ['alert', 'scores', 'split', 'inputs', 'budget', 'details', 'protected', 'finding', 'tag'])
+  for (const id of [
+    'alert',
+    'scores',
+    'impact',
+    'split',
+    'inputs',
+    'budget',
+    'details',
+    'protected',
+    'finding',
+    'tag',
+  ])
     $(id).textContent = ''
 }
 function select(mode: string) {
