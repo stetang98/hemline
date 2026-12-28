@@ -28,4 +28,6 @@ A store already on ShipBob and Shopify `returnProcess` has no warehouse receipt 
 
 ## This demo
 
-This repository uses synthetic test USDC. The returns desk selects rows in a local CSV (`order,line_ref,fee_usdc`). Contract `refund` then requires the store address before `unlock`. It stores no second key, Shopify refund id, or received quantity. No integration and no pilot.
+The [joint flow](../joint/src/lib.rs) separates the store claim from the warehouse decision. The [local importer](../src/joint/returns.ts) projects selected fields from a ShipHero [Return Update](https://developer.shiphero.com/webhooks/return-update-webhook/). It assumes someone already mapped the partner order and each partner line to one fee. The sample reverses row order. A line with quantity one and received count one is proposed for confirmation. Foreign or duplicate IDs and unsupported quantities reject the file. Only the desk operator’s signed approval reaches Stellar. A matching store vote is necessary to recover a fee before its deadline.
+
+The sample IDs are synthetic. The importer cannot authenticate a webhook, resolve multi-unit returns or infer the mapping from Shopify. Both keys could still have the same owner. There is no warehouse integration or merchant pilot. The [earlier store-only flow](../offers/src/lib.rs) uses a separate contract where the store can void a fee alone.

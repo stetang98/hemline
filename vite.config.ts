@@ -8,6 +8,8 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, _, next) => {
           if (
+            req.url === '/joint.mp4' ||
+            req.url === '/joint.png' ||
             req.url === '/overview.mp4' ||
             req.url === '/demo.mp4' ||
             req.url === '/signed.mp4' ||
@@ -31,14 +33,25 @@ export default defineConfig({
         },
       },
       generateBundle() {
-        for (const fileName of ['cover.png', 'desk.png', 'six.png', 'demo.mp4', 'signed.mp4', 'overview.mp4']) {
+        for (const fileName of [
+          'joint.mp4',
+          'joint.png',
+          'cover.png',
+          'desk.png',
+          'six.png',
+          'demo.mp4',
+          'signed.mp4',
+          'overview.mp4',
+        ]) {
           this.emitFile({ type: 'asset', fileName, source: readFileSync('docs/' + fileName) })
         }
       },
     },
   ],
   build: {
-    rollupOptions: { input: { main: 'index.html', store: 'store.html', desk: 'desk.html' } },
+    rollupOptions: {
+      input: { main: 'index.html', joint: 'joint.html', store: 'store.html', desk: 'desk.html' },
+    },
     license: { fileName: 'dependencies.md' },
     target: 'es2022',
     chunkSizeWarningLimit: 1200,

@@ -3,7 +3,7 @@ import { readPool } from './client.ts'
 import { verifyJoint } from './proof.ts'
 import { frames, samePool, assertState } from './model.ts'
 import type { RecordJoint } from './types.ts'
-import deployment from '../../evidence/joint-deployment.json' with { type: 'json' }
+import deployment from './deployment.ts'
 
 export async function liveProof(r: RecordJoint) {
   frames(r)

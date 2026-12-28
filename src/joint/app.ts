@@ -1,0 +1,465 @@
+import { warehouseFile, received } from './returns'
+import '../style.css'
+import './board.css'
+import { amount, formatTime } from '../money'
+import { ic, safe, short } from '../lib'
+import { csv, downloadCSV } from '../export'
+import { parseId } from '../offers/model'
+import {
+  btn,
+  link,
+  matrix,
+  money,
+  names,
+  options,
+  panel,
+  parties,
+  pathFor,
+  payoutProof,
+  steps,
+  terms,
+} from './view'
+import { bits, candidates, frames, indices, sum, totals } from './model'
+import type { Pool, RecordJoint, Step } from './types'
+import deployment from './deployment'
+import receipt from '../../evidence/joint-order.json' with { type: 'json' }
+
+const record = receipt as RecordJoint
+const snapshots = frames(record)
+const board = document.querySelector<HTMLElement>('#board')!
+const dialog = document.querySelector<HTMLDialogElement>('#panel')!
+const toast = document.querySelector<HTMLElement>('#toast')!
+const now = () => Math.floor(Date.now() / 1000)
+type Action = 'store' | 'desk' | 'release'
+type Runtime = typeof import('./live')
+let api: Runtime | undefined,
+  stage = 3,
+  projection = 31,
+  id = '',
+  pool: Pool | undefined
+let deskKey = '',
+  working = false,
+  warning = '',
+  pending: Action | undefined,
+  stamp = '',
+  timer = 0
+const calls: Step[] = []
+const runtime = async () => (api ??= await import('./live'))
+const current = () => pool ?? snapshots[stage]
+const field = (q: string) => dialog.querySelector<HTMLInputElement>(q)!.value.trim()
+const sameTab = () => !!(id || deskKey)
+const replace = (suffix: string) => history.replaceState(null, '', location.pathname + suffix)
+const warn = (e: unknown) => (e instanceof Error ? e.message : 'Unable to contact Stellar. Try again.')
+function modal(title: string, html: string) {
+  dialog.innerHTML = panel(title, html)
+  if (!dialog.open) dialog.showModal()
+  dialog.scrollTop = 0
+}
+async function copy(value: string) {
+  try {
+    await navigator.clipboard.writeText(value)
+    clearTimeout(timer)
+    toast.textContent = 'Copied'
+    timer = window.setTimeout(() => (toast.textContent = ''), 2600)
+  } catch {
+    modal('Copy this value', '<p class="key">' + safe(value) + '</p>')
+  }
+}
+function project() {
+  const p = record.pool
+  board.querySelector('.chips')!.innerHTML = p.fees
+    .map((f, i) =>
+      btn(
+        'what' + i,
+        amount(BigInt(f)),
+        'chip',
+        `aria-pressed="${!!(projection & (1 << i))}" aria-label="Desk confirms fee ${i + 1}"`,
+      ),
+    )
+    .join('')
+  const back = sum(p, projection)
+  board.querySelector('#what')!.innerHTML =
+    `Store <b>${amount(back)}</b> · Creator <b>${amount(totals(p).total - back)}</b> USDC`
+}
+function panelNew() {
+  modal(
+    'Try a fresh order',
+    `<p class="kicker">Free test funds · No wallet needed</p>
+ <p>Reserve six creator fees in one payment. The first five expire in 5 minutes, the last in 45 seconds. Use the store to claim all six, then confirm only five as the returns desk.</p>
+ <div class="rules"><b>9.00 test USDC</b><span>1.00 + 1.20 + 1.40 + 1.60 + 1.80 + 2.00</span></div>
+ <details id="pair"><summary>Use a separate returns desk</summary>
+ <p>Open the <a href="./joint.html?desk=1" rel="noopener" target="_blank">desk tab ↗</a> in another browser. Create its free account and paste its public address here. After funding, send that tab your order number.</p>
+ <label>Desk public address<input autocomplete="off" id="other" placeholder="G…" spellcheck="false"></label>
+ </details>
+ <p class="fine-j">Default run uses separate keys in this tab. Your store key disappears on reload. Only public order details go to Stellar Testnet. No real purchase or warehouse.</p>
+ ${btn('start', 'Reserve 9 test USDC', 'solid')}<div role="alert" id="msg"></div>`,
+  )
+}
+function drawDesk() {
+  board.innerHTML = `<section class="startdesk"><div class="micro">Stellar Testnet / Returns desk</div><h1>Confirm received items.</h1>
+ ${
+   deskKey
+     ? `<p>Send this public address to the store before it reserves the fees. Keep this tab open.</p><code class="key" id="desk-key">${safe(deskKey)}</code>${btn('copy-key', 'Copy public address', 'solid')}
+ <p>Paste the funded order number or link here. This tab can approve only for the desk named on that order.</p><label>Order number or link<input id="join" autocomplete="off"></label>${btn('join', 'Open order', 'solid')}`
+     : `<p>Create a temporary Testnet account to sign warehouse decisions. The key stays in this tab. Closing or refreshing this page discards it.</p>${btn('setup', 'Create desk account', 'solid')}`
+ }</section>`
+}
+function actionBar(p: Pool) {
+  const role = api!.rights(p)
+  const at = now()
+  const buttons = [
+    ...(role.store ? ['store' as const] : []),
+    ...(role.desk ? ['desk' as const] : []),
+    'release' as const,
+  ].filter((r) => candidates(p, at, r))
+  const labels = { store: 'Claim returns', desk: 'Confirm receipts', release: 'Release to creator' }
+  return `<div class="row-actions">${buttons.map((r) => btn(r, labels[r], 'solid')).join('')}${btn('refresh', ic('RefreshCcw', 16) + ' Refresh')}</div>`
+}
+function drawLive(p: Pool) {
+  const auth = api!.rights(p)
+  const role = auth.store
+    ? auth.desk
+      ? 'Store + desk demo'
+      : 'Store tab'
+    : auth.desk
+      ? 'Returns desk tab'
+      : 'Public view'
+  const { held } = totals(p)
+  const next = p.cutoffs
+    .filter((v, i) => v > now() && !((p.voided | p.paid) & (1 << i)))
+    .sort((a, b) => a - b)[0]
+  const ready = candidates(p, now(), 'release')
+  const tip = !held
+    ? 'All fees settled. Customer refunds are handled by the store.'
+    : ready
+      ? 'Anyone can now release ' + amount(sum(p, ready)) + ' USDC to the named creator.'
+      : auth.store && !p.store_ok
+        ? 'Select the fees the store wants to reverse. A store decision alone moves no money.'
+        : auth.desk
+          ? 'Confirm the items received at the desk. Only fees approved by both sides go back to the store.'
+          : 'Waiting for matching approvals or a deadline. Refresh for the other account’s decision.'
+  board.innerHTML = `<div class="intro-j active-j"><div><div class="micro"><i></i>Stellar Testnet　/　${role}</div>
+ <h1>${held ? 'Fees in escrow.' : 'Order closed.'}</h1><div class="order-num">#<span id="oid">${safe(id)}</span> ${btn('copy', ic('Copy', 16) + ' Copy link')}</div></div>
+ <div class="lead"><p>${tip}</p>${actionBar(p)}</div></div>
+ <div class="layout"><section class="decisions"><div class="title-j"><h2>Return approvals</h2>${btn('terms', 'View terms ↗')}</div>
+ ${matrix(p)}<div class="after">${next ? `<span>Next cutoff in <b data-clock="${next}">${formatTime(next - now())}</b></span>` : '<span>Ledger time decides eligibility</span>'}
+ ${btn('read', 'Check on Stellar ' + ic('ShieldCheck', 16))}</div></section>
+ ${money(p, auth.store || auth.desk ? 'Keep this tab open. Temporary keys are lost on reload. Only the original accounts can sign approvals.' : 'This public order link contains no signers. Only the store and desk can approve returns.', btn('terms', 'Recipients and deadlines', 'bright'))}</div>
+ <div class="liveproof">${parties(p)}${
+   calls.length
+     ? '<h2>Transactions from this tab</h2>' +
+       calls
+         .map(
+           (t) =>
+             `<div class="call"><div><b>${t.kind === 'reserve' ? 'Store funded' : t.kind === 'release' ? 'Creator paid' : t.source === p.store ? 'Store approval' : 'Desk approval'}</b>${link('tx', t.hash, 'Ledger ' + t.ledger)}</div><small>${link('account', t.source)} · ${
+               t.kind === 'reserve'
+                 ? 'All fees'
+                 : 'Lines ' +
+                   indices(t.mask)
+                     .map((i) => i + 1)
+                     .join(', ')
+             }</small></div>`,
+         )
+         .join('')
+     : ''
+ }</div>`
+  stamp = signature(p)
+}
+function signature(p: Pool) {
+  return [candidates(p, now(), 'store'), candidates(p, now(), 'desk'), candidates(p, now(), 'release')].join(
+    '/',
+  )
+}
+function draw() {
+  if (pool) drawLive(pool)
+  else if (id)
+    board.innerHTML = `<section class="startdesk"><div class="micro">Testnet order</div><h1>Order unavailable.</h1><p>Check the order number and the network.</p>${btn('refresh', 'Read again', 'solid')} ${btn('replay', 'Recorded example')}</section>`
+  else if (new URLSearchParams(location.search).has('desk')) drawDesk()
+  else {
+    board.innerHTML = payoutProof(record, stage, snapshots[stage])
+    project()
+  }
+  if (warning) {
+    board.insertAdjacentHTML(
+      'afterbegin',
+      `<div class="err" role="alert">${safe(warning)} ${btn('dismiss', 'Dismiss')}</div>`,
+    )
+    board.querySelector('.err')!.scrollIntoView({ block: 'nearest' })
+  }
+  document
+    .querySelectorAll<HTMLAnchorElement>('header a')
+    .forEach((a) => (a.target = sameTab() ? '_blank' : '_self'))
+}
+function progress(text: string) {
+  board.innerHTML = `<section class="startdesk" role="status"><div class="micro">Stellar Testnet</div><div class="waiting"></div><h2>${safe(text)}</h2><p>Keep this tab open. Test transactions can take several ledgers.</p></section>`
+}
+async function run(fn: () => Promise<void>) {
+  if (working) return
+  working = true
+  warning = ''
+  dialog.close()
+  progress('Connecting to Stellar…')
+  try {
+    await fn()
+  } catch (e) {
+    warning = warn(e)
+  } finally {
+    working = false
+    draw()
+  }
+}
+async function open(target: string) {
+  const service = await runtime()
+  const result = await service.open(target)
+  pool = result
+  id = target
+  replace('?id=' + id)
+}
+async function proof() {
+  modal(
+    'Verify the recorded order',
+    `<div class="micro">Stellar Testnet · All four steps</div><div id="result" role="status">Reading the contract and signed calls…</div>
+ <div id="saved" role="status">${btn('local', 'Check saved signatures')}</div>
+ ${steps(record.steps)}<p class="fine-j">Contract ${link('contract', deployment.contract)}. RPC history can expire. A saved file alone cannot establish inclusion.</p>`,
+  )
+  const el = dialog.querySelector<HTMLElement>('#result')!
+  try {
+    const { liveProof } = await import('./check')
+    const v = await liveProof(record)
+    const charged = v.fees.reduce((n, f) => n + BigInt(f), 0n)
+    el.innerHTML = `<div class="ok">${ic('BadgeCheck', 21)} 4 calls · 3 transfers verified</div><p>Signed decisions, USDC movements and final balances in the order agree. Deployed code matches at ledger ${v.code.ledger}.</p><p>Four calls cost ${amount(charged)} test XLM. Setup and exchange excluded.</p>${btn('csv', 'Download audit CSV', 'solid')}`
+    el.querySelector('button')!.onclick = () =>
+      downloadCSV(
+        'joint-' + record.id + '.csv',
+        csv([
+          ['order', 'step', 'caller', 'ledger', 'hash', 'fee_xlm', 'store_usdc', 'creator_usdc', 'held_usdc'],
+          ...record.steps.map((s, i) => {
+            const vls = totals(snapshots[i])
+            return [
+              'order-' + record.id,
+              names[i],
+              s.source,
+              s.ledger,
+              s.hash,
+              amount(BigInt(v.fees[i])),
+              amount(vls.store),
+              amount(vls.creator),
+              amount(vls.held),
+            ]
+          }),
+        ]),
+      )
+  } catch (e) {
+    el.innerHTML = `<p role="alert">Live verification unavailable. ${safe(warn(e))}</p>${btn('proof', 'Retry live check', 'solid')}`
+  }
+}
+function decide(role: Action) {
+  if (!pool) return
+  const mask = candidates(pool, now(), role)
+  if (!mask) {
+    draw()
+    return
+  }
+  pending = role
+  const defaults = role === 'desk' ? mask & 31 : mask
+  modal(
+    role === 'store' ? 'Store claim' : role === 'desk' ? 'Desk confirmation' : 'Release fees',
+    `<p>${role === 'release' ? 'Only matured fees go to the original creator. The caller cannot redirect them.' : 'Select the returned lines. Your decision cannot be withdrawn. Only matching approvals move money.'}</p>
+ ${role === 'desk' ? '<details id="warehouse"><summary>Match a warehouse file</summary><p class="fine-j">Local ShipHero-style example. Use mapped test IDs and one unit per line. We check quantities, not who produced the file. Review before signing.</p>' + btn('sample-file', 'Download sample JSON') + '<label>Load mapped return update<input type="file" id="receipt" accept="application/json,.json"></label><div id="mapping" role="status"></div></details>' : ''}
+ <div id="options">${options(pool, mask, defaults)}</div>
+ <p class="fine-j" id="impact"></p>${btn('confirm', 'Review selection', 'solid')}`,
+  )
+  updateDecision()
+}
+const selection = () =>
+  [...dialog.querySelectorAll<HTMLInputElement>('#options input:checked')].reduce(
+    (m, c) => m | Number(c.value),
+    0,
+  )
+async function fileReceipt(input: HTMLInputElement) {
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !pool) return
+  const target = dialog.querySelector<HTMLElement>('#mapping')!
+  const boxes = [...dialog.querySelectorAll<HTMLInputElement>('#options input')]
+  boxes.forEach((c) => {
+    c.checked = false
+    c.disabled = true
+  })
+  input.disabled = true
+  updateDecision()
+  try {
+    if (file.size > 8192) throw Error('Use a return file up to 8 KB.')
+    const mask = received(id, pool.fees.length, await file.text())
+    if (!dialog.open || !input.isConnected) return
+    const available = candidates(pool, now(), 'desk')
+    if (mask & ~available) throw Error('A matched line has expired or closed, or already has a desk vote.')
+    boxes.forEach((c) => (c.checked = !!(Number(c.value) & mask)))
+    target.textContent =
+      bits(mask) + ' received · ' + amount(sum(pool, mask)) + ' USDC selected. Review each line.'
+  } catch (err) {
+    target.textContent = warn(err)
+  } finally {
+    if (dialog.open && input.isConnected) {
+      input.disabled = false
+      boxes.forEach((c) => (c.disabled = false))
+      updateDecision()
+    }
+  }
+}
+function updateDecision() {
+  if (!pool || !pending || !dialog.open) return
+  const choice = selection()
+  const moves = pending === 'release' ? choice : choice & (pending === 'store' ? pool.desk_ok : pool.store_ok)
+  const target = dialog.querySelector<HTMLButtonElement>('[data-do=confirm]')!
+  target.disabled = !choice
+  target.textContent =
+    (pending === 'release' ? 'Release' : pending === 'desk' ? 'Confirm' : 'Claim') +
+    ' ' +
+    bits(choice) +
+    (bits(choice) === 1 ? ' fee · ' : ' fees · ') +
+    amount(sum(pool, choice)) +
+    ' USDC'
+  dialog.querySelector('#impact')!.textContent =
+    amount(sum(pool, moves)) +
+    ' test USDC would move now to the ' +
+    (pending === 'release' ? 'creator.' : 'store. Deadlines use ledger time.')
+}
+async function perform(cmd: string) {
+  if (working) return
+  if (cmd === 'close') return dialog.close()
+  if (cmd === 'dismiss') {
+    warning = ''
+    draw()
+    return
+  }
+  if (cmd === 'copy') return copy(id ? pathFor(id) : location.origin + location.pathname + '?step=' + stage)
+  if (cmd === 'copy-key') return copy(deskKey)
+  if (cmd === 'new') return panelNew()
+  if (cmd === 'sample-file' && pool) {
+    const a = document.createElement('a')
+    const url = URL.createObjectURL(
+      new Blob([warehouseFile(id, pool.fees.length, candidates(pool, now(), 'desk') & 31)], {
+        type: 'application/json',
+      }),
+    )
+    a.href = url
+    a.download = 'desk-' + id + '.json'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 2000)
+    return
+  }
+  if (cmd === 'setup')
+    return run(async () => {
+      progress('Preparing a temporary desk account…')
+      deskKey = await (await runtime()).reviewer()
+    })
+  if (cmd === 'join') {
+    const raw = board.querySelector<HTMLInputElement>('#join')!.value.trim()
+    return run(async () => {
+      const target = parseId(raw.startsWith('http') ? new URL(raw).searchParams.get('id') : raw)
+      const service = await runtime()
+      const state = await service.open(target)
+      if (state.desk !== deskKey) throw Error('This order names a different desk. Check the order number.')
+      id = target
+      pool = state
+      replace('?id=' + id)
+    })
+  }
+  if (cmd === 'start') {
+    const address = dialog.querySelector<HTMLDetailsElement>('#pair')?.open ? field('#other') : ''
+    if (dialog.querySelector<HTMLDetailsElement>('#pair')?.open && !address) {
+      dialog.querySelector('#msg')!.textContent = 'Add a desk address or close the separate desk option.'
+      return
+    }
+    return run(async () => {
+      const result = await (
+        await runtime()
+      ).start(address, progress, (key) => {
+        id = key
+        replace('?id=' + id)
+      })
+      calls.push(result.step)
+      pool = await api!.after(id, result.step)
+    })
+  }
+  if (cmd === 'terms') return modal('Escrow terms', terms(current(), id || record.id, deployment.contract))
+  if (cmd === 'proof') return proof()
+  if (cmd === 'local') {
+    const el = dialog.querySelector<HTMLElement>('#saved')!
+    el.textContent = 'Checking saved signatures…'
+    try {
+      const { checkArchive } = await import('./archive')
+      const result = await checkArchive(record)
+      el.textContent = `Local only · ${result.calls} signed calls and ${result.transfers} transfers match the saved receipt. This cannot establish inclusion, timing or current state.`
+    } catch (e) {
+      el.textContent = 'Archive check failed. ' + warn(e)
+    }
+    return
+  }
+  if (cmd === 'refresh') return run(() => open(id))
+  if (cmd === 'read' && pool) {
+    return run(async () => {
+      await open(id)
+      toast.textContent = 'Deployed code checked and order reloaded.'
+      clearTimeout(timer)
+      timer = window.setTimeout(() => (toast.textContent = ''), 3400)
+    })
+  }
+  if (cmd === 'store' || cmd === 'desk' || cmd === 'release') return decide(cmd)
+  if (cmd === 'confirm' && pool && pending) {
+    const role = pending,
+      mask = selection(),
+      prior = pool
+    return run(async () => {
+      const tx = await api!.act(id, prior, role, mask, progress)
+      calls.push(tx)
+      pool = await api!.after(id, tx)
+    })
+  }
+  if (cmd === 'replay') return location.assign('./joint.html')
+  if (/^s[0-3]$/.test(cmd)) {
+    stage = Number(cmd[1])
+    replace('?step=' + stage)
+    draw()
+    return
+  }
+  if (/^what[0-5]$/.test(cmd)) {
+    projection ^= 1 << Number(cmd.at(-1))
+    project()
+    board.querySelector<HTMLButtonElement>('[data-do=' + cmd + ']')!.focus({ preventScroll: true })
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-do]')
+  if (b)
+    void perform(b.dataset.do!).catch((err) => {
+      warning = warn(err)
+      dialog.close()
+      draw()
+    })
+})
+dialog.onchange = (e) => {
+  const target = e.target as HTMLInputElement
+  if (target.id === 'receipt') return void fileReceipt(target)
+  if (dialog.querySelector('#options')) {
+    const msg = dialog.querySelector('#mapping')
+    if (msg) msg.textContent = ''
+    updateDecision()
+  }
+}
+window.setInterval(() => {
+  if (!pool || working || dialog.open) return
+  if (stamp !== signature(pool)) return draw()
+  const clock = board.querySelector<HTMLElement>('[data-clock]')
+  if (clock) clock.textContent = formatTime(Math.max(0, Number(clock.dataset.clock) - now()))
+}, 700)
+const params = new URLSearchParams(location.search)
+if (params.has('id')) {
+  id = params.get('id') || 'invalid'
+  void run(() => open(parseId(id)))
+} else {
+  const chosen = params.get('step')
+  if (chosen && /^[0-3]$/.test(chosen)) stage = Number(chosen)
+  draw()
+}

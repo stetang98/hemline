@@ -1,12 +1,54 @@
-# Hemline · Settle the items a customer keeps
+# Hemline · Who can take a creator’s commission back?
 
-**A shopper returns five of six items. What happens to the creator’s commission?** Hemline lets a store cancel the five fees independently. After the sixth item’s deadline, anyone can trigger the creator’s payout on Stellar. The caller cannot change where the money goes.
+**A store claims six returns. The warehouse confirms five.** One signature moves nothing. Two matching approvals return five fees to the store. When the sixth deadline arrives, anyone can pay the creator, including the creator. The caller cannot redirect the funds.
 
-[**Watch 60 seconds**](https://stetang98.github.io/hemline/overview.mp4) · [**Replay six fees**](https://stetang98.github.io/hemline/desk.html?case=six) · [**Try full checkout**](https://stetang98.github.io/hemline/desk.html) · [**Review the Rust**](offers/src/lib.rs)
+[**Open Joint returns**](https://stetang98.github.io/hemline/joint.html) · [**Watch three browser sessions in 60 seconds**](https://stetang98.github.io/hemline/joint.mp4) · [**Read the Soroban contract**](joint/src/lib.rs) · [**Inspect the receipt**](evidence/joint-order.json)
 
-[![A single creator receives the one remaining fee. The store recovers the other five.](docs/six.png)](https://stetang98.github.io/hemline/desk.html?case=six)
+[![The sixth fee survives a unilateral store claim. Five confirmed returns recover 7 test USDC for the store and 2 goes to the creator.](docs/joint.png)](https://stetang98.github.io/hemline/joint.html)
 
-A [merchant described this six-item problem publicly](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041). We used the item count and return count, invented the economics, and ran the settlement on Stellar Testnet. The post illustrates a problem. It cannot establish platform-wide behavior or demand for Hemline.
+## How to run
+
+Open [Joint returns](https://stetang98.github.io/hemline/joint.html) or run one command in a fresh clone with Node 24 and npm.
+
+```sh
+npm ci && npm run dev -- --open /joint.html
+```
+
+No backend, wallet, environment variables or Rust installation needed. Use HTTPS or localhost. The recorded example works without a live ledger. Fresh orders use free Stellar Testnet assets, Friendbot, the test exchange and disposable keys. Keep signing tabs open. Reloading destroys those keys.
+
+### Verify a contested commission
+
+Select **Store claims six**, then **Desk confirms five**, then **Creator paid**. Try changing the desk confirmations below the receipt. The projection is local. The signed receipt stays fixed.
+
+| Testnet order 6454366997596513391 | Back to store | To creator | Still held |
+| --- | ---: | ---: | ---: |
+| [Store reserves six fees](https://stellar.expert/explorer/testnet/tx/deeeacf8851c8869cb738f4a318e63bf417534ce09b68bf97d00b4a0565dd598) | 0 | 0 | 9 |
+| [Store claims all six](https://stellar.expert/explorer/testnet/tx/f65b3dfa7c134449bfba9a87d0bc139ae4d04f7c326b17db1b6796058c77b209) | 0 | 0 | 9 |
+| [Desk confirms the first five](https://stellar.expert/explorer/testnet/tx/8de3ba79214eee5caa22406bde929bc1b52a6de4604417e31f3546337fd5208b) | 7 | 0 | 2 |
+| [Visitor triggers payout at +60s](https://stellar.expert/explorer/testnet/tx/4e6af2a13bd955a877a7c310b539bfff2e2c5cbc7162c7111b64ae6b437ebc5f) | 7 | 2 | 0 |
+
+Amounts in test USDC. **Verify on Stellar** or `npm run verify:joint` checks deployed code, current pool, signed calls and transfers against Testnet. **Check saved signatures** or `npm run verify:joint -- --offline` checks [archived records](evidence/history/joint.json) for consistency only. Those files cannot establish inclusion, exact ledger times or current state. RPC history and contract state can expire. [Deployment](evidence/joint-deployment.json) · [Verification code](src/joint/check.ts)
+
+### Run a new order with separate keys
+
+1. Choose **Run on Testnet**. By default a single tab controls distinct temporary accounts. To reproduce the video, select **Use a separate returns desk**, open the [desk](https://stetang98.github.io/hemline/joint.html?desk=1) in a second browser, create a desk account and paste its public address in the first browser.
+2. Reserve 9 test USDC. Claim all six fees right away. Line six has a 45-second window and the first five have five minutes. A late approval cannot cancel an expired fee.
+3. Give the desk the order link. In **Confirm receipts** open **Match a warehouse file** and load the sample JSON. Check the five selected fees and confirm. The local importer rejects duplicate IDs, unknown orders and unsupported quantities. A file never signs a transaction.
+4. Open the public link in a third session. Release the last fee after its cutoff. Refresh the store view. The [filmed order](https://stetang98.github.io/hemline/joint.html?id=2487452763240056694) used separate browser contexts and a fresh ID. The public replay above has its own signed history. Reproduce with `npm run build && LIVE_JOINT=1 npm run e2e -- joint.spec.ts`.
+
+### When two keys help
+
+A [merchant described a six-item order with five returns](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041). We borrowed those counts. Prices, logistics, the extra claim and all parties are illustrative. There is **no merchant pilot, production integration or real payment**. Customer refunds stay with the store. [How refund and warehouse records differ](docs/returns-fit.md)
+
+A creator needs to recognize the desk address and trust the warehouse to make its own decisions. The store chooses the address at funding. Soroban enforces distinct accounts but cannot detect common ownership, collusion, incorrect mapping or a missing parcel. If the desk is unavailable, an unmatched fee becomes payable to the creator. A store that controls both keys gains no independent review. Our proposed first test is to replay a consenting store’s anonymized returns with its independent operator, measuring unmapped lines, disagreements and missed deadlines before asking either to fund anything.
+
+The [joint contract](joint/src/lib.rs) stores 1–16 fees for one creator, each with a 1-second to 90-day window. Bit zero means line one. Only matching approvals strictly before the ledger cutoff pay the store. A repeated, closed or late line rejects the entire approval batch. At or after cutoff, a caller may release any still-open matured lines to the original creator. The contract takes no share. There is no scheduler or dispute resolver.
+
+The two recorded six-line orders reached the same split. Joint approval used four calls and three transfers for **0.2580991 test XLM**. The earlier store-only execution used eight calls and seven transfers for **0.9536550 test XLM**. The rules, storage and deadlines differ. Setup and exchange are excluded. [Reproduce these two observations](docs/joint-cost.md)
+
+## Earlier store-only and full checkout examples
+
+[**Watch both flows**](https://stetang98.github.io/hemline/overview.mp4) · [**Replay the store-only reserve**](https://stetang98.github.io/hemline/desk.html?case=six) · [**Try full checkout**](https://stetang98.github.io/hemline/desk.html) · [**Read the signed orders contract**](offers/src/lib.rs)
 
 | Who holds the money today? | What to put on Stellar | What stays outside |
 | --- | --- | --- |
@@ -15,17 +57,7 @@ A [merchant described this six-item problem publicly](https://community.shopify.
 
 One Soroban contract implements both flows. The difference is **who funds it and what each line represents**. Under either arrangement the store signs first. A creator can trigger a payout after the deadline without waiting for a marketplace scheduler. [Alternatives and tradeoffs](docs/landscape.md) · [Capital comparison](docs/merchant-decision.md)
 
-## How to run
-
-Open [Signed orders](https://stetang98.github.io/hemline/desk.html) or run this from a fresh clone with Node 24 and npm.
-
-```sh
-npm ci && npm run dev -- --open /desk.html
-```
-
-No backend, environment variables, wallet or Rust installation required. Use HTTPS or localhost. All transactions are on **Stellar Testnet** with valueless test assets. Product names, referral assignments and policies are illustrative. No pilot, production store integration or real customer payments.
-
-### Check a six-item order in under a minute
+### Check a store-only six-item order in under a minute
 
 1. Open [order 12878207400727151889](https://stetang98.github.io/hemline/desk.html?case=six). Select **Store funds**. The same store signed and [reserved 9.00 test USDC](https://stellar.expert/explorer/testnet/tx/fbc4a2f970d6045f0ca333e6c9a382c7758d33c8675628160444c345e390612e) for one creator. The assumed prices were $10, $12, $14, $16, $18 and $20 at 10% each. The contract sees only the resulting fees and recipients.
 2. Select **Five voids**. Five separate store transactions recovered **7.00** by ledger 6483942. **Creator paid** shows [an independent release](https://stellar.expert/explorer/testnet/tx/555ca0b9ef3db0ff01d956db1a313f7efea46e96e8b654aed0bd67a745fc9cc8) of the remaining **2.00** at ledger 6483943. No funds remained in this order. The store handles the customer's refunds separately.
@@ -153,7 +185,8 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run build` | Type-check and package the static app in `dist/` |
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
 | `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
-| `npm run proof` | Check the four signed examples and the original native XLM reference using the saved data only |
+| `npm run proof` | Check the five signed examples and the original native XLM reference using the saved data only |
+| `LIVE_JOINT=1 npm run e2e` | Three isolated sessions, store claim, wrong-order rejection, shuffled desk file, settlement and store refresh |
 | `LIVE_BATCH=1 npm run e2e` | Run a six-line reserve, match five returns by reference and settle from a second browser |
 | `LIVE_RESERVE=1 npm run e2e` | Run the planner, a store-funded fee reserve, a visitor payout and an independent void |
 | `LIVE_TESTNET=1 npm run e2e` | Also check deployed code, perform a two-browser checkout and verify native transfers with test funds |
@@ -162,17 +195,21 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run rehearse` | Create another real Testnet order from Node. Does not replace reference evidence. |
 | `npm run format:check` | Check application and test formatting |
 
-The [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run both against native Rust and their release Wasm as shown below. Enable all four live flags together for the full browser run.
+The [joint suite](joint/src/test.rs) includes 21 cases, the [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run all three against native Rust and their release Wasm as shown below. Enable all five live flags together for the full browser run.
 
 The browser suite uses Chrome or Playwright Chromium. Install a browser with `npx playwright install chromium` if needed. The browser compatibility unit test reports a skip when no browser is present.
 
-### Rebuild both contracts
+### Rebuild all three contracts
 
 Use Rust 1.96.1 and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.1.0 for the recorded build. The recorded build uses the Stellar CLI build step. The following runs the same tests against native Rust and the optimized Wasm.
 
 ```sh
 rustup target add wasm32v1-none
-cd offers
+cd joint
+stellar contract build --locked
+cargo test --locked --lib
+HEMLINE_WASM="$PWD/target/wasm32v1-none/release/hemline_joint.wasm" cargo test --locked --lib
+cd ../offers
 stellar contract build --locked
 cargo test --locked --lib
 HEMLINE_WASM="$PWD/target/wasm32v1-none/release/hemline_offers.wasm" cargo test --locked --lib
@@ -186,9 +223,9 @@ Optional from the repository root, `npm run deploy:testnet` deploys a fresh quic
 
 ## Boundaries
 
-- This is a Testnet prototype. The browser transfer verifier supports the demo’s single-invocation transaction shape and v4 metadata. The signed-order verifier supports direct source-account authorization. The contract has no product attribution, fulfillment or proof of delivery. Neither contract has received a production security audit.
+- This is a Testnet prototype. The browser transfer verifier supports the demo’s single-invocation transaction shape and v4 metadata. The signed-order verifier supports direct source-account authorization. The contract has no product attribution, fulfillment or proof of delivery. None of the contracts have received a production security audit.
 - Only full-line refunds are supported. The merchant decides whether to honor a return. The clock starts at payment. There is no dispute process, late clawback, partial quantity adjustment or automatic scheduler.
 - Holding gross proceeds costs the merchant liquidity. An expired item needs a caller to trigger payout. A missing recipient account must be restored or funded before retrying. Archived ledger entries may require restoration.
-- Fresh links search retained contract events in 10,000-ledger pages within a time budget. Incomplete results have an explicit history retry. Long-lived links can lose transaction history while the current order remains readable. The countdown estimates ledger time using the browser clock.
+- Signed orders links search retained contract events in 10,000-ledger pages within a time budget. Incomplete results have an explicit history retry. Long-lived links can lose transaction history while the current order remains readable. The countdown estimates ledger time using the browser clock.
 
 Built by [Ste Tang](https://github.com/stetang98) · [@Stetang3438](https://x.com/Stetang3438). AI-assisted implementation, testing and research with Codex and Grok coordinated in Orca. [Original generated product art](docs/visual-assets.md). Source released under [MIT](LICENSE). Third-party libraries and fonts retain their licenses. The production build includes dependency notices and font license files.

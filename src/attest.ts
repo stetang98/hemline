@@ -1,6 +1,6 @@
 import { Address, Asset, Contract, hash, Networks, xdr } from '@stellar/stellar-sdk/base'
 import { Server } from '@stellar/stellar-sdk/rpc'
-import joint from '../evidence/joint-deployment.json' with { type: 'json' }
+import joint from './joint/deployment.ts'
 import original from './deployment.ts'
 import offers from './offers/deployments.ts'
 import { issuer, type Currency } from './offers/model.ts'
