@@ -11,12 +11,9 @@ function authorization(call: xdr.InvokeContractArgs, subInvocations: xdr.Soroban
   })
 }
 
-function checkEnvelope(step: Step, result: Api.GetSuccessfulTransactionResponse) {
-  check(
-    result.feeBump === false && result.envelopeXdr.type === 'envelopeTypeTx',
-    'Unsupported Testnet envelope.',
-  )
-  const tx = TransactionBuilder.fromXDR(result.envelopeXdr, Networks.TESTNET)
+export function checkEnvelope(step: Step, envelope: xdr.TransactionEnvelope) {
+  check(envelope.type === 'envelopeTypeTx', 'Unsupported Testnet envelope.')
+  const tx = TransactionBuilder.fromXDR(envelope, Networks.TESTNET)
   check(
     tx instanceof Transaction && new xdr.Hash(tx.hash()).toString() === step.tx.hash,
     'Testnet envelope hash mismatch.',
@@ -44,9 +41,20 @@ function checkEnvelope(step: Step, result: Api.GetSuccessfulTransactionResponse)
   } else {
     check(auth?.length === 0, 'Unexpected authorization for permissionless settlement.')
   }
+  return tx
 }
 
-async function history(server: Server, id: xdr.ScVal, step: Step, previous?: Step) {
+export function checkResult(step: Step, events: xdr.ContractEvent[], result: xdr.OperationResult) {
+  checkEvents(step, events)
+  const preimage = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue: xdr.ScVal.scvVoid(), events })
+  const success = xdr.InvokeHostFunctionResult.invokeHostFunctionSuccess(hash(preimage.toXdr()))
+  check(
+    result.equals(xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(success))),
+    'Testnet operation result does not match its events.',
+  )
+}
+
+export async function readStep(server: Server, id: xdr.ScVal, step: Step, previous?: Step) {
   const { tx } = step
   const result = await server.getTransaction(tx.hash).catch(() => {
     throw new Error('Testnet transaction history unavailable. Please retry.')
@@ -70,7 +78,8 @@ async function history(server: Server, id: xdr.ScVal, step: Step, previous?: Ste
       result.oldestLedger <= tx.ledger,
     'Testnet transaction hash, ledger or time mismatch.',
   )
-  checkEnvelope(step, result)
+  check(result.feeBump === false, 'Unsupported Testnet envelope.')
+  checkEnvelope(step, result.envelopeXdr)
   const meta = result.resultMetaXdr
   check(
     meta.type === 'v4' &&
@@ -90,7 +99,6 @@ async function history(server: Server, id: xdr.ScVal, step: Step, previous?: Ste
     'Unexpected Testnet transaction events.',
   )
   const [{ changes, events }] = meta.v4.operations
-  checkEvents(step, events)
   const reported = result.events?.contractEventsXdr
   check(
     reported?.length === 1 &&
@@ -98,17 +106,21 @@ async function history(server: Server, id: xdr.ScVal, step: Step, previous?: Ste
       events.every((event, i) => event.equals(reported[0][i])),
     'Testnet events differ from transaction metadata.',
   )
-  const preimage = new xdr.InvokeHostFunctionSuccessPreImage({ returnValue: result.returnValue, events })
-  const success = xdr.InvokeHostFunctionResult.invokeHostFunctionSuccess(hash(preimage.toXdr()))
   const results = result.resultXdr.result.results
-  check(
-    results.length === 1 &&
-      results[0].equals(xdr.OperationResult.opInner(xdr.OperationResultTr.invokeHostFunction(success))),
-    'Testnet operation result does not match its events.',
-  )
+  check(results.length === 1, 'Unexpected number of Testnet operation results.')
+  checkResult(step, events, results[0])
   checkChanges(changes, id, step, previous)
-  const { ledger, latestLedger, applicationOrder } = result
-  return { ledger, latestLedger, applicationOrder }
+  const { ledger, latestLedger, applicationOrder, createdAt, envelopeXdr } = result
+  return {
+    ledger,
+    latestLedger,
+    applicationOrder,
+    createdAt,
+    envelopeXdr,
+    operationResult: results[0],
+    changes,
+    events,
+  }
 }
 
 /** Verify one receipt against public Testnet RPC. No wallet, simulations or writes. */
@@ -119,7 +131,7 @@ export async function audit(r: Receipt): Promise<{ ledger: number; transfers: Tr
     throw new Error('Testnet RPC unavailable. Please retry.')
   })
   check(network.passphrase === Networks.TESTNET, 'Wrong Stellar network.')
-  const results = await Promise.all(steps.map((step, i) => history(server, id, step, steps[i - 1])))
+  const results = await Promise.all(steps.map((step, i) => readStep(server, id, step, steps[i - 1])))
   results.forEach((result, i) => {
     const prior = results[i - 1]
     if (prior?.ledger === result.ledger)
