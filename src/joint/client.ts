@@ -28,6 +28,12 @@ const usdc = new Asset('USDC', issuer).contractId(Networks.TESTNET)
 const address = (s: string) => new Address(s).toScVal()
 const amount = (n: string | bigint) => nativeToScVal(n, { type: 'i128' })
 
+function checkManifest(digest: string) {
+  if (typeof digest !== 'string' || !/^[0-9a-f]{64}$/.test(digest) || digest === '0'.repeat(64))
+    throw new Error('Expected a nonzero manifest digest of 64 lowercase hex characters.')
+  return digest
+}
+
 function checkParties(store: string, desk: string, creator: string) {
   const parties = [store, desk, creator]
   if (new Set(parties).size !== 3 || !parties.every((s) => StrKey.isValidEd25519PublicKey(s)))
@@ -109,12 +115,18 @@ function decodeTerms(value: xdr.ScVal, names: string[]) {
   return { fields, store, desk, creator, fees }
 }
 
-function decodeMandate(value: xdr.ScVal): Mandate {
+function decodeManifest(value: xdr.ScVal) {
+  if (value.type !== 'scvBytes' || value.bytes.value.length !== 32) invalid()
+  return checkManifest(value.bytes.toString())
+}
+
+function decodeMandate(value: xdr.ScVal, bound: boolean) {
   const { fields, store, desk, creator, fees } = decodeTerms(value, [
     'creator',
     'desk',
     'expires',
     'fees',
+    ...(bound ? ['manifest'] : []),
     'store',
     'windows',
   ])
@@ -125,16 +137,18 @@ function decodeMandate(value: xdr.ScVal): Mandate {
   checkLines(fees, windows)
   const expires = seconds(fields.expires)
   if (expires < 3600) invalid()
-  return { creator, store, desk, fees, windows, expires }
+  const mandate = { creator, store, desk, fees, windows, expires }
+  return bound ? { ...mandate, manifest: decodeManifest(fields.manifest) } : mandate
 }
 
-function decodePool(value: xdr.ScVal): Pool {
+function decodePool(value: xdr.ScVal, bound: boolean) {
   const { fields, store, desk, creator, fees } = decodeTerms(value, [
     'creator',
     'cutoffs',
     'desk',
     'desk_ok',
     'fees',
+    ...(bound ? ['manifest'] : []),
     'opened',
     'paid',
     'store',
@@ -157,7 +171,8 @@ function decodePool(value: xdr.ScVal): Pool {
   const paid = bits(fields.paid)
   // A paid line can retain either party's vote. Only the intersection is void.
   if ((store_ok & desk_ok) !== voided || (voided & paid) !== 0) invalid()
-  return { store, desk, creator, fees, cutoffs, opened, store_ok, desk_ok, voided, paid }
+  const pool = { store, desk, creator, fees, cutoffs, opened, store_ok, desk_ok, voided, paid }
+  return bound ? { ...pool, manifest: decodeManifest(fields.manifest) } : pool
 }
 
 async function request<T>(promise: Promise<T>, ms = timeout): Promise<T | undefined> {
@@ -244,6 +259,7 @@ async function simulate(target: Contract, method: Method, args: xdr.ScVal[], sou
       '16': 'No creator mandate exists for this ID.',
       '17': 'The reservation must match the creator mandate exactly.',
       '18': 'Reserve strictly before the mandate expires.',
+      '19': 'The manifest digest must match the creator mandate.',
     }
     const reason = error ? ` · ${error[0]}. ${hints[error[1]] ?? ''}`.trimEnd() : '.'
     throw new Error(`Testnet ${method} simulation failed${reason}`)
@@ -254,42 +270,80 @@ async function simulate(target: Contract, method: Method, args: xdr.ScVal[], sou
   return { tx, sim, result: sim.result }
 }
 
-export async function readMandate(contract: string, id: string): Promise<Mandate> {
+export function readMandate(
+  contract: string,
+  id: string,
+  bound: true,
+): Promise<Mandate & { manifest: string }>
+export function readMandate(contract: string, id: string, bound?: false): Promise<Mandate>
+export async function readMandate(contract: string, id: string, bound = false) {
   const { result } = await simulate(targetContract(contract), 'get_mandate', [orderId(id)])
   if (result.auth.length) throw new Error('Unexpected authorization for a public mandate read.')
-  return decodeMandate(result.retval)
+  return decodeMandate(result.retval, bound === true)
 }
+
+type ProbeMandate = Mandate & { manifest?: string }
 
 // Use the mandate returned by readMandate and change only the desk. No source
 // sequence lookup, authorization, signing or submission is needed for this simulation.
 export async function probeDesk(
   contract: string,
   id: string,
-  m: Mandate,
+  m: ProbeMandate,
   otherDesk: string,
 ): Promise<{ ledger: number; code: 17 }> {
   if (otherDesk === m.desk) throw new Error('Expected a different returns desk.')
-  return checkReservationError(contract, id, m, otherDesk, 17)
+  checkParties(m.store, m.desk, m.creator)
+  return checkReservationError(contract, id, { ...m, desk: otherDesk }, 17)
 }
 
-export function probeDuplicate(contract: string, id: string, m: Mandate) {
-  return checkReservationError(contract, id, m, m.desk, 4)
+export function probeDuplicate(contract: string, id: string, m: ProbeMandate) {
+  return checkReservationError(contract, id, m, 4)
 }
 
-async function checkReservationError<T extends 4 | 17>(
+// A funded order distinguishes a changed digest (#19) from an identical retry (#4).
+export async function probeManifest(
   contract: string,
   id: string,
-  m: Mandate,
-  otherDesk: string,
+  m: Mandate & { manifest: string },
+  changed: string,
+  mode: 'reserve' | 'approve' | 'control',
+): Promise<{ code: number; ledger: number }> {
+  const original = checkManifest(m.manifest)
+  checkManifest(changed)
+  if (mode === 'control') return checkReservationError(contract, id, m, 4)
+  if (changed === original) throw new Error('Expected a different manifest digest.')
+  if (mode === 'reserve') return checkReservationError(contract, id, { ...m, manifest: changed }, 19)
+  if (mode !== 'approve') throw new Error('Unexpected manifest probe mode.')
+  checkParties(m.store, m.desk, m.creator)
+  checkLines(m.fees, m.windows)
+  const args = [orderId(id), address(m.desk), xdr.ScVal.scvU32(1), xdr.ScVal.scvBytes(changed)]
+  return checkProbe(contract, m.desk, 'approve', args, 19)
+}
+
+async function checkReservationError<T extends 4 | 17 | 19>(
+  contract: string,
+  id: string,
+  m: ProbeMandate,
+  code: T,
+) {
+  const { args } = encodeTerms('reserve', m)
+  if (m.manifest !== undefined) args.push(xdr.ScVal.scvBytes(checkManifest(m.manifest)))
+  return checkProbe(contract, m.store, 'reserve', [orderId(id), ...args], code)
+}
+
+async function checkProbe<T extends 4 | 17 | 19>(
+  contract: string,
+  source: string,
+  method: 'reserve' | 'approve',
+  args: xdr.ScVal[],
   code: T,
 ) {
   const target = targetContract(contract)
-  checkParties(m.store, m.desk, m.creator)
-  const { args } = encodeTerms('reserve', { ...m, desk: otherDesk })
-  const tx = unsigned(new Account(m.store, '0'), target, 'reserve', [orderId(id), ...args])
+  const tx = unsigned(new Account(source, '0'), target, method, args)
   const { ledger, liveUntil } = await checkToken(target)
   const sim = await request(rpc.simulateTransaction(tx))
-  if (!sim) throw new Error('Testnet RPC could not simulate reserve.')
+  if (!sim) throw new Error(`Testnet RPC could not simulate ${method}.`)
   checkLedger(sim.latestLedger, liveUntil, ledger)
   if (
     !Api.isSimulationError(sim) ||
@@ -299,14 +353,16 @@ async function checkReservationError<T extends 4 | 17>(
     (sim.error !== 'HostError: Error(Contract, #' + code + ')' &&
       sim.error !== 'Error(Contract, #' + code + ')')
   )
-    throw new Error('Testnet did not confirm the expected reserve result (#' + code + ').')
+    throw new Error(`Testnet did not confirm the expected ${method} result (#${code}).`)
   return { ledger: sim.latestLedger, code }
 }
 
-export async function readPool(contract: string, id: string): Promise<Pool> {
+export function readPool(contract: string, id: string, bound: true): Promise<Pool & { manifest: string }>
+export function readPool(contract: string, id: string, bound?: false): Promise<Pool>
+export async function readPool(contract: string, id: string, bound = false) {
   const { result } = await simulate(targetContract(contract), 'get', [orderId(id)])
   if (result.auth.length) throw new Error('Unexpected authorization for a public pool read.')
-  return decodePool(result.retval)
+  return decodePool(result.retval, bound === true)
 }
 
 function invocation(
@@ -372,7 +428,13 @@ type Action =
   | { kind: 'reserve'; desk: string; creator: string; fees: string[]; windows: number[] }
   | { kind: 'approve' | 'release'; mask: number }
 
-async function invoke(signer: Signer, contract: string, id: string, action: Action): Promise<Step> {
+async function invoke(
+  signer: Signer,
+  contract: string,
+  id: string,
+  action: Action,
+  manifest?: string,
+): Promise<Step> {
   const source = signer.address
   if (!StrKey.isValidEd25519PublicKey(source)) throw new Error('Expected a classic Stellar signer account.')
   const target = targetContract(contract)
@@ -392,6 +454,7 @@ async function invoke(signer: Signer, contract: string, id: string, action: Acti
     if (kind === 'approve') args.push(address(source))
     args.push(xdr.ScVal.scvU32(mask))
   }
+  if (manifest !== undefined) args.push(xdr.ScVal.scvBytes(checkManifest(manifest)))
   // Only reserve may ask the signer to authorize a transfer. Bind the exact
   // amount, ordinary C destination and entire operation before simulation.
   const auth: xdr.SorobanAuthorizationEntry[] = []
@@ -442,8 +505,9 @@ export function nominate(
   desk: string,
   fees: string[],
   windows: number[],
+  manifest?: string,
 ): Promise<Step> {
-  return invoke(creator, contract, id, { kind: 'nominate', store, desk, fees, windows })
+  return invoke(creator, contract, id, { kind: 'nominate', store, desk, fees, windows }, manifest)
 }
 
 export function reserve(
@@ -454,12 +518,19 @@ export function reserve(
   creator: string,
   fees: string[],
   windows: number[],
+  manifest?: string,
 ): Promise<Step> {
-  return invoke(signer, contract, id, { kind: 'reserve', desk, creator, fees, windows })
+  return invoke(signer, contract, id, { kind: 'reserve', desk, creator, fees, windows }, manifest)
 }
 
-export function approve(signer: Signer, contract: string, id: string, mask: number): Promise<Step> {
-  return invoke(signer, contract, id, { kind: 'approve', mask })
+export function approve(
+  signer: Signer,
+  contract: string,
+  id: string,
+  mask: number,
+  manifest?: string,
+): Promise<Step> {
+  return invoke(signer, contract, id, { kind: 'approve', mask }, manifest)
 }
 
 export function release(signer: Signer, contract: string, id: string, mask: number): Promise<Step> {
