@@ -1,6 +1,8 @@
 import type { Order, Terms, Tx } from '../types.ts'
 import { amount, fee } from '../money.ts'
 
+export const demoLimit = 120n * 10_000_000n
+export const limitText = String(demoLimit / 10_000_000n)
 export const issuer = 'GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5'
 export type Currency = 'USDC' | 'XLM'
 export type Entry = {
@@ -42,8 +44,7 @@ export function verifyTerms(terms: Terms[], seen: Terms[]) {
 }
 export function checkEntry(data: Entry) {
   const { order, quote: q } = data
-  if (q.terms.length !== 2)
-    throw Error('This checkout displays two-item quotes. Inspect other sizes through the contract.')
+  if (q.terms.length < 1 || q.terms.length > 16) throw Error('Expected 1 to 16 items.')
   if (q.funded !== !!order) throw Error('Payment is updating on Stellar. Refresh the order.')
   if (order) {
     if (order.seller !== q.seller || order.opened >= q.expires)

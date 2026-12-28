@@ -4,10 +4,11 @@ import { confirm } from '../chain/testnet.ts'
 import type { Signer } from './accounts.ts'
 import { issuer } from './model.ts'
 import { amount } from '../money.ts'
+import { demoLimit, limitText } from '../offers/model.ts'
 
 /** Only called for a new, disposable demo buyer. Never use the visitor's extension for an exchange. */
 export async function loadTestUSDC(buyer: Signer, needed: bigint) {
-  if (needed <= 0n || needed > 1000000000n) throw Error('The demo can request up to 100 test USDC.')
+  if (needed <= 0n || needed > demoLimit) throw Error(`The demo can request up to ${limitText} test USDC.`)
   const server = new Server('https://soroban-testnet.stellar.org', { timeout: 12000 })
   const acct = await server.getAccount(buyer.address)
   const tx = new TransactionBuilder(acct, { networkPassphrase: Networks.TESTNET, fee: '10000' })

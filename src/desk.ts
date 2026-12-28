@@ -4,6 +4,8 @@ import { ext, ic, repo, safe, short } from './lib'
 import { amount, formatTime } from './money'
 import { button, scene, termsPanel, assetOptions, external, composer } from './offers/view'
 import {
+  demoLimit,
+  limitText,
   parseId,
   parseMoney,
   total,
@@ -18,8 +20,17 @@ import usdc from '../evidence/usdc-order.json' with { type: 'json' }
 import xlm from '../evidence/xlm-order.json' with { type: 'json' }
 import type { Signer } from './offers/accounts'
 import type { Open } from './offers/flow'
-import type { Tx } from './types'
+import type { Tx, Terms } from './types'
+import { readPlan, type Plan } from './policy-transfer'
+import { schedule, samplePlan, basisPoints } from './policy-draft'
+import { reviewPlan } from './offers/plan'
+import { isReserve, reserveTerms } from './offers/reserve'
+import sampleCSV from './orders.csv?raw'
 
+import six from '../evidence/six.json' with { type: 'json' }
+import held from '../evidence/reserve.json' with { type: 'json' }
+import costs from '../evidence/fees.json' with { type: 'json' }
+const cases = { six: checkEntry(six as Entry), reserve: checkEntry(held as Entry) }
 const samples = { USDC: checkEntry(usdc as Entry), XLM: checkEntry(xlm as Entry) }
 const $ = <T extends HTMLElement = HTMLElement>(q: string) => document.querySelector<T>(q)!
 const app = $('#desk'),
@@ -138,6 +149,8 @@ function library() {
   modal(
     'Signed orders',
     `<p>Recorded Testnet checkouts</p>
+ ${button('show-six', '6 items · 5 returns · Commission reserve ' + ic('ChevronRight'), 'record')}
+ ${button('show-reserve', '2 items · Reserve 15.60 USDC ' + ic('ChevronRight'), 'record')}
  ${(['USDC', 'XLM'] as Currency[]).map((c) => button('sample-' + c, c + ' · ' + short(samples[c].id) + ' ' + ic('ChevronRight'), 'record')).join('')}
  ${recent.length ? '<h3>In this tab</h3>' + recent.map((o) => button('open-' + key(o), o.currency + ' · ' + short(o.id) + ' ' + ic('ChevronRight'), 'record')).join('') : ''}
  <h3>Find a signed quote</h3><form id="find"><label>Asset<select name="currency">${assetOptions(entry.currency)}</select></label><label>Order number<input name="number" inputmode="numeric" pattern="[1-9][0-9]{0,19}" required></label><button class="primary">Look up on Stellar</button></form>`,
@@ -173,22 +186,51 @@ function walletPanel() {
 function proof(check = false) {
   const e = entry,
     meta = offers[e.currency]
+  const charges = costs.orders.find(
+    (o) =>
+      o.id === e.id &&
+      o.currency === e.currency &&
+      o.calls.every((call, i) => call.hash === e.transactions[i]?.hash),
+  )
   modal(
     'Order proof',
     `<p class="small">Stellar Testnet · #${e.id}</p>
  <div id="verified" role="status">${button('verify', ic('ShieldCheck', 17) + ' Verify on Stellar', 'primary')}</div>
  <p class="small">Reads the final available state, even when viewing an earlier step. No signing or payment.</p>
+ ${e.order?.lines.every((l) => l.status !== 0) ? '<div id="closed-check" role="status">' + button('closure', 'Test a second payout', 'minor') + '</div><p class="small">Ask Testnet to simulate another payout and refund per item. No signing, broadcasting or history required.</p>' : ''}
+ ${charges ? `<details class="cost"><summary>Network cost · ${amount(BigInt(charges.totalStroops))} test XLM</summary>${charges.calls.map((call) => `<div class="address"><span>${call.kind}</span><b>${amount(BigInt(call.feeChargedStroops))} XLM</b></div>`).join('')}<p class="small">Recorded transaction fees only. Excludes account setup and exchange. ${ext(repo + '/blob/main/docs/fees.md', 'Check fee records')}</p></details>` : ''}
  ${isSample() ? '<div id="archive" role="status">' + button('archive', 'Check saved transaction files', 'minor') + '</div><p class="small">Local consistency only. Saved records cannot prove ledger inclusion, execution, exact close times or current state.</p>' : ''}
  <div class="address"><span>Contract</span>${external('contract', meta.contract)}</div>
  <div class="address"><span>Asset</span>${external('contract', meta.token, e.currency)}</div>
  <div class="address"><span>Store</span>${external('account', e.quote.seller)}</div>
- ${e.order ? `<div class="address"><span>Buyer</span>${external('account', e.order.buyer)}</div>` : ''}
+ ${e.order ? `<div class="address"><span>${isReserve(e) ? 'Funder' : 'Buyer'}</span>${external('account', e.order.buyer)}</div>` : ''}
  <h3>Transaction history</h3>
- ${e.transactions.map((tx, i) => `<div class="address"><span>${isSample() ? ['Quote', 'Payment', 'Cap split', 'Tote refund'][i] : 'Ledger ' + tx.ledger}</span>${external('tx', tx.hash)}</div>`).join('')}
+ ${e.transactions.map((tx, i) => `<div class="address"><span>${isSample() ? (isReserve(e) ? (i === 0 ? 'Quote' : i === 1 ? 'Store funds' : (e.quote.terms.length === 6 ? i === 7 : i === 2) ? 'Creator paid' : 'Void fee') : ['Quote', 'Payment', 'Cap split', 'Tote refund'][i]) : 'Ledger ' + tx.ledger}</span>${external('tx', tx.hash)}</div>`).join('')}
  <p class="fine">Published Wasm SHA-256</p><code class="digest">${meta.wasmSha256}</code>
  <p class="small">Saved examples remain replayable when RPC history expires. Live checks require retained records. Never send funds directly to the contract.</p>`,
   )
-  if (check) void verify(e, $('#verified'))
+  if (e.transactions.length !== expectedTx(e)) {
+    $('#verified').innerHTML =
+      '<p class="warning">History unverified. Fetched ' +
+      e.transactions.length +
+      ' of ' +
+      expectedTx(e) +
+      ' calls. Testnet history may be delayed or expired.</p>' +
+      button('retry-history', 'Read history again', 'minor')
+  } else if (check) void verify(e, $('#verified'))
+}
+async function closure(e: Entry, el: HTMLElement) {
+  el.textContent = 'Checking the current order and simulating repeat calls…'
+  try {
+    const { checkClosure } = await import('./offers/finality')
+    const { checks } = await checkClosure(e)
+    const last = Math.max(...checks.map((c) => c.ledger))
+    el.innerHTML = `<div class="verified-closure"><b>All ${checks.length} repeat calls rejected</b><p class="small">Contract error #12 · Closed. Each item refused both another payout and a refund. Last simulation at ledger ${last}. No transaction sent.</p></div>`
+  } catch (error) {
+    el.innerHTML =
+      `<p role="alert">Result unavailable. ${safe(error instanceof Error ? error.message : 'Retry the Testnet read.')}</p>` +
+      button('closure', 'Retry simulation', 'minor')
+  }
 }
 async function saved(e: Entry, el: HTMLElement) {
   el.textContent = 'Checking saved signatures and events…'
@@ -224,9 +266,9 @@ async function verify(e: Entry, el: HTMLElement) {
     const payments = rows.flatMap((r) => r.transfers)
     const names = {
       quote: 'Store signs',
-      fund: 'Buyer pays',
+      fund: isReserve(e) ? 'Store funds' : 'Buyer pays',
       settle: 'Release caller',
-      refund: 'Store refunds',
+      refund: isReserve(e) ? 'Store voids' : 'Store refunds',
     }
     el.innerHTML = `<div class="verified">${confirmed}<b>${ic('BadgeCheck', 19)} ${rows.length} calls · ${payments.length} transfers verified</b>
  <p class="small">Sources, permissions, quote terms, token events and latest order match Testnet RPC. Ledger ${ledger}.</p>
@@ -261,8 +303,41 @@ async function verify(e: Entry, el: HTMLElement) {
       button('verify', 'Retry verification', 'minor')
   }
 }
-function newQuote() {
-  modal('Create signed quote', composer(entry.currency, wallet?.address))
+let plan: Plan | undefined,
+  fast = false,
+  reserveMode = false
+function planView(p: Plan, quick = false, fees = false) {
+  plan = p
+  fast = quick
+  reserveMode = fees
+  modal('Review escrow terms', reviewPlan(p, quick, fees))
+}
+const file = $<HTMLInputElement>('#plan-file')
+file.onchange = async () => {
+  const chosen = file.files?.[0]
+  file.value = ''
+  if (!chosen) return
+  const previous = sheet.firstChild
+  try {
+    if (chosen.size > 4096) throw Error('Choose a policy JSON under 4 KB.')
+    const data = readPlan(await chosen.text())
+    if (sheet.open && sheet.firstChild === previous) planView(data)
+  } catch (error) {
+    if (sheet.open && sheet.firstChild === previous) report(error)
+  }
+}
+function issue(currency: Currency, terms: Terms[], actor?: Signer, feesOnly = false) {
+  if (!actor && currency === 'USDC' && total(feesOnly ? reserveTerms(terms) : terms) > demoLimit)
+    throw Error('Use a total up to ' + limitText + ' USDC for the demo.')
+  void task(async () => {
+    progress('Connecting to Stellar Testnet…')
+    flow ??= await import('./offers/flow')
+    const e = await flow.issue({ currency, terms, feesOnly }, actor, progress, (o) => records.set(key(o), o))
+    show(e)
+  })
+}
+function newQuote(draft?: Terms[]) {
+  modal('Create signed quote', composer(draft ? 'USDC' : entry.currency, wallet?.address, draft))
   const mode = $<HTMLSelectElement>('[name="mode"]')
   mode.onchange = () => {
     const custom = mode.value === 'wallet'
@@ -291,18 +366,11 @@ sheet.addEventListener('submit', (event) => {
     const actor = data.get('mode') === 'wallet' ? wallet : undefined
     const terms = [0, 1].map((i) => ({
       gross: parseMoney(String(data.get('gross' + i))),
-      bps: Number(data.get('rate' + i)) * 100,
+      bps: basisPoints(String(data.get('rate' + i))),
       window: Number(data.get('window' + i)),
       creator: String(data.get('creator' + i) ?? ''),
     }))
-    if (!actor && currency === 'USDC' && total(terms) > 1000000000n)
-      throw Error('Use a total up to 100 USDC for the demo.')
-    void task(async () => {
-      progress('Connecting to Stellar Testnet…')
-      flow ??= await import('./offers/flow')
-      const e = await flow.issue({ currency, terms }, actor, progress, (o) => records.set(key(o), o))
-      show(e)
-    })
+    issue(currency, terms, actor)
   } catch (error) {
     report(error)
   }
@@ -344,9 +412,45 @@ function command(cmd: string, b: HTMLElement) {
     return
   }
   if (cmd === 'asset') return sample(c === 'USDC' ? 'XLM' : 'USDC', stage)
-  if (cmd === 'frame') return sample(c, Number(b.dataset.index))
+  if (cmd === 'frame') return show(entry, Number(b.dataset.index))
+  if (cmd === 'show-six' || cmd === 'show-reserve') {
+    sheet.close()
+    return show(cmd === 'show-six' ? cases.six : cases.reserve, 3)
+  }
+  if (cmd === 'retry-history') {
+    const previous = entry
+    const el = $('#verified')
+    el.textContent = 'Reading retained events…'
+    void import('./offers/read')
+      .then((m) => m.load(previous.currency, previous.id, previous.transactions))
+      .then((fresh) => {
+        if (!sheet.open || !el.isConnected || entry !== previous) return
+        show(fresh)
+        proof(true)
+      })
+      .catch(() => {
+        el.innerHTML = '<p>History unavailable.</p>' + button('retry-history', 'Read history again', 'minor')
+      })
+    return
+  }
+  if (cmd === 'closure') return void closure(entry, $('#closed-check'))
   if (cmd.startsWith('sample-')) return sample(asAsset(cmd.slice(7)))
   if (cmd === 'library') return library()
+  if (cmd === 'load-plan') return file.click()
+  if (cmd === 'example-plan') return planView(samplePlan(sampleCSV, 'A104', '11'), true, true)
+  if (plan && sheet.open && sheet.querySelector('.review')) {
+    if (cmd === 'fees' || cmd === 'full') return planView(plan, fast, cmd === 'fees')
+    if (cmd === 'exact' || cmd === 'fast') return planView(plan, cmd === 'fast', reserveMode)
+    if (cmd === 'draft-plan') return newQuote(schedule(plan, fast))
+    if (cmd === 'fund-fees' && reserveMode) {
+      try {
+        issue('USDC', schedule(plan, fast), undefined, true)
+      } catch (err) {
+        report(err)
+      }
+      return
+    }
+  }
   if (cmd === 'new') return newQuote()
   if (cmd === 'guide')
     return modal(
@@ -389,11 +493,11 @@ function command(cmd: string, b: HTMLElement) {
     const [choice, num] = cmd.split('-')
     const i = Number(num)
     if (choice === 'refund' && !owned()) return
-    const label = choice === 'release' ? 'Release' : 'Refund'
+    const label = choice === 'release' ? 'Release' : isReserve(entry) ? 'Void' : 'Refund'
     return modal(
       label + ' item',
-      `<p>${label} ${amount(BigInt(entry.quote.terms[i].gross))} test ${c} ${choice === 'refund' ? 'to the original buyer' : 'to the signed store and creator addresses'}? This closes the item.</p>
- ${button('confirm-' + cmd, 'Confirm ' + choice, 'primary')}`,
+      `<p>${label} ${amount(BigInt(entry.quote.terms[i].gross))} test ${c} ${choice === 'refund' ? (isReserve(entry) ? 'back to the funding store' : 'to the original buyer') : isReserve(entry) ? 'to the signed creator' : 'to the signed store and creator addresses'}? This closes the item.</p>
+ ${button('confirm-' + cmd, 'Confirm ' + label.toLowerCase(), 'primary')}`,
     )
   }
   if (cmd.startsWith('confirm-')) {
@@ -418,25 +522,39 @@ setInterval(() => {
   if (!entry.order && entry.quote.expires <= Date.now() / 1000 && !app.innerText.includes('Quote expired'))
     paint()
 }, 500)
-$('#resources').innerHTML = ext('./signed.mp4', 'Watch 44s demo') + ext(repo, 'GitHub')
+$('#resources').innerHTML = ext('./signed.mp4', 'Checkout film') + ext(repo, 'GitHub')
 function init() {
   opening = true
   message = ''
   const params = new URL(location.href).searchParams
   try {
     const c = asAsset(params.get('asset') ?? 'USDC')
-    const id = params.has('id') ? parseId(params.get('id')) : samples[c].id
-    if (id === samples[c].id && !params.has('live') && (!params.has('id') || params.has('step'))) {
+    const chosen = params.get('case')
+    if (chosen && (c !== 'USDC' || (chosen !== 'six' && chosen !== 'reserve') || params.has('id')))
+      throw Error('Invalid case link.')
+    const id = params.has('id')
+      ? parseId(params.get('id'))
+      : chosen === 'six'
+        ? cases.six.id
+        : chosen === 'reserve'
+          ? cases.reserve.id
+          : samples[c].id
+    const replay = [samples[c], cases.six, cases.reserve].find((r) => r.currency === c && r.id === id)
+    if (replay && !params.has('live') && (!params.has('id') || params.has('step'))) {
       opening = false
       const step = params.get('step')
       if (step !== null && /^[0-3]$/.test(step)) stage = Number(step)
-      entry = samples[c]
+      else stage = isReserve(replay) ? 3 : 2
+      entry = replay
       paint()
-    } else
-      void task(() =>
-        refresh({ id, currency: c, transactions: id === samples[c].id ? samples[c].transactions : [] }),
-      )
+      if (params.has('example') && !params.has('id')) {
+        const p = samplePlan(sampleCSV, params.get('example')!, params.get('minimum'))
+        history.replaceState(null, '', location.pathname)
+        planView(p)
+      }
+    } else void task(() => refresh({ id, currency: c, transactions: replay?.transactions ?? [] }))
   } catch (error) {
+    opening = true
     report(error)
     paint()
   }

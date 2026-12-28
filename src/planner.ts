@@ -1,5 +1,6 @@
 import './style.css'
 import './planner.css'
+import { ordersForExport, showPlan } from './plan-panel'
 import { ic, safe } from './lib'
 import { compare, parseOrders, type Report } from './policy'
 import { csv, downloadCSV } from './export'
@@ -50,6 +51,7 @@ function table() {
 function refresh() {
   const floor = Number(slider.value)
   report = compare(rows, floor)
+  showPlan(report, isSample, floor)
   const {
     orders,
     mixed,
@@ -112,6 +114,7 @@ function refresh() {
 }
 function reset() {
   page = 0
+  ordersForExport(rows)
   slider.value = '0'
   slider.max = String(rows.reduce((d, r) => Math.max(d, r.days), 1))
   el('input-error').hidden = true

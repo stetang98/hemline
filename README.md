@@ -1,12 +1,19 @@
-# Hemline · One Stellar payment, independent payouts
+# Hemline · Settle the items a customer keeps
 
-**Why should a tote return hold up the cap creator’s pay?** A store signs prices, beneficiaries and refund windows on Stellar. A buyer pays once in test USDC or XLM. Anyone can trigger the cap payout when its deadline passes, even while the store can still refund the tote.
+**A shopper returns five of six items. What happens to the creator’s commission?** Hemline lets a store cancel the five fees independently. After the sixth item’s deadline, anyone can trigger the creator’s payout on Stellar. The caller cannot change where the money goes.
 
-[**Open the signed USDC order**](https://stetang98.github.io/hemline/desk.html) · [**Watch 44 seconds**](https://stetang98.github.io/hemline/signed.mp4) · [**Review the Rust contract**](offers/src/lib.rs) · [**Compare return policies**](https://stetang98.github.io/hemline/store.html#holdout)
+[**Watch 60 seconds**](https://stetang98.github.io/hemline/overview.mp4) · [**Replay six fees**](https://stetang98.github.io/hemline/desk.html?case=six) · [**Try full checkout**](https://stetang98.github.io/hemline/desk.html) · [**Review the Rust**](offers/src/lib.rs)
 
-[![A visitor has released 4.80 USDC while 7.20 remains refundable](docs/desk.png)](https://stetang98.github.io/hemline/desk.html)
+[![A single creator receives the one remaining fee. The store recovers the other five.](docs/six.png)](https://stetang98.github.io/hemline/desk.html?case=six)
 
-We built this for **creator marketplaces that already hold the full buyer payment** and settle one store per basket. A database can calculate a commission. Here, an independent fee payer can execute a funded obligation without a marketplace server or another signature from the store. The signer cannot redirect the payout. If a store just needs affiliate accounting, a fee reserve locks much less cash. [See the comparison](docs/merchant-decision.md).
+A [merchant described this six-item problem publicly](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041). We used the item count and return count, invented the economics, and ran the settlement on Stellar Testnet. The post illustrates a problem. It cannot establish platform-wide behavior or demand for Hemline.
+
+| Who holds the money today? | What to put on Stellar | What stays outside |
+| --- | --- | --- |
+| A store already taking payments elsewhere | [Only the creator fees](https://stetang98.github.io/hemline/desk.html?case=six). The store funds and can void each fee until cutoff. | Customer checkout and refunds, attribution, return approval |
+| A marketplace already holding full payments for one store per basket | [The full payment](https://stetang98.github.io/hemline/desk.html). A buyer pays once, and the contract reserves the full refund until each line expires. | Fulfillment, return approval, disputes |
+
+One Soroban contract implements both flows. The difference is **who funds it and what each line represents**. Under either arrangement the store signs first. A creator can trigger a payout after the deadline without waiting for a marketplace scheduler. [Alternatives and tradeoffs](docs/landscape.md) · [Capital comparison](docs/merchant-decision.md)
 
 ## How to run
 
@@ -18,9 +25,24 @@ npm ci && npm run dev -- --open /desk.html
 
 No backend, environment variables, wallet or Rust installation required. Use HTTPS or localhost. All transactions are on **Stellar Testnet** with valueless test assets. Product names, referral assignments and policies are illustrative. No pilot, production store integration or real customer payments.
 
-### Verify the film without signing
+### Check a six-item order in under a minute
 
-The [recording](docs/signed.mp4) follows [order 17852928338120672681](evidence/usdc-order.json) across three isolated browser sessions. Captions describe each role. Waiting time has been shortened. The page opens on the third step, with **270 seconds left** to refund the tote.
+1. Open [order 12878207400727151889](https://stetang98.github.io/hemline/desk.html?case=six). Select **Store funds**. The same store signed and [reserved 9.00 test USDC](https://stellar.expert/explorer/testnet/tx/fbc4a2f970d6045f0ca333e6c9a382c7758d33c8675628160444c345e390612e) for one creator. The assumed prices were $10, $12, $14, $16, $18 and $20 at 10% each. The contract sees only the resulting fees and recipients.
+2. Select **Five voids**. Five separate store transactions recovered **7.00** by ledger 6483942. **Creator paid** shows [an independent release](https://stellar.expert/explorer/testnet/tx/555ca0b9ef3db0ff01d956db1a313f7efea46e96e8b654aed0bd67a745fc9cc8) of the remaining **2.00** at ledger 6483943. No funds remained in this order. The store handles the customer's refunds separately.
+3. **Verify on Stellar** matches 8 calls and 7 transfers to the deployed code, token, invocation sources, authorizations, events and final order. **Test a second payout** runs 12 unsigned simulations on current state. Both actions on each closed line must return contract error 12. Network failures never count as a pass.
+4. After `npm ci`, run `npm run verify:six` for a live check, or `npm run proof` for local checks across the examples. [Receipt](evidence/six.json) · [Signed files](evidence/history/six.json) · [Verifier](scripts/verify-six.ts) · [Run another six-item example with temporary Testnet funds](scripts/six.ts)
+
+### Take a store policy from a CSV to a signed quote
+
+In [For stores](https://stetang98.github.io/hemline/store.html) click **Set minimum to 11 days**, select A104 and click **Review test quote**. Compare a full $120 payment with $15.60 in commissions. The full-quote path keeps the exact 30 and 11 days by default. For a short run, choose **Creator fees only → 1 day → 4 sec**. This explicitly switches to 120 and 44 seconds before signing. The [recorded reserve](https://stetang98.github.io/hemline/desk.html?case=reserve) released 4.80 to a creator and returned 10.80 to the store. Check it with `npm run verify:reserve`.
+
+For local data use **Save terms** and load the JSON inside **Create signed quote**. Only cents, basis points and days in row order travel with the versioned draft. IDs, product labels and refund history stay out. Imported prices are illustrative 1-to-1 test USDC amounts. The planner rounds commissions down to cents while the contract pays at seven decimals. A policy with fractional-cent fees cannot transfer silently between them. It remains available for comparison. Labels and origin are never certified on chain.
+
+The browser composer and planner handoff handle two lines. The contract and live receipt viewer support 1–16. The six-line case uses `npx tsx scripts/six.ts`. Fee-only rehearsals use a temporary store as both signer and funder and give each creator 100% of their reserved fee. A public quote is first-come, first-served. The client requires the store to be the actual funder before reporting a store-funded reserve. The contract does not bind a particular payer in advance.
+
+### Verify the full checkout without signing
+
+The [first 44 seconds](docs/signed.mp4) of the [overview](docs/overview.mp4) follow [order 17852928338120672681](evidence/usdc-order.json) across three isolated browser sessions. Captions describe each role. Waiting time has been shortened. The [full checkout](https://stetang98.github.io/hemline/desk.html) opens on the third step, with **270 seconds left** to refund the tote.
 
 | Testnet call | Ledger | What the caller did | USDC held |
 | --- | ---: | --- | ---: |
@@ -33,6 +55,8 @@ Choose **Store refunds** to see the final allocation. **Verify on Stellar** chec
 
 **Check saved transaction files** independently checks direct source signatures, terms and consistency of the saved XDR, results and events. This remains useful after RPC history expires. The files alone cannot establish inclusion, execution, exact close times or current state. Live verification reports unavailable history as unverified. [Verify both signed examples from Node](scripts/verify-offers.ts) with `npm run verify:offers` or run `npm run verify:offers -- --offline` for a local check.
 
+[Measured fees](docs/fees.md) for the four original signed USDC calls totalled **0.4462466 test XLM**, including 0.0011764 paid by the visitor. Account setup and exchange are separate. These observations cannot predict mainnet costs.
+
 ### Run a fresh transaction
 
 1. **Store.** Select **Create signed quote** and **Sign quote on Testnet**. Keep this tab open. Each demo key lives only in the tab’s memory. A reload loses the demo store’s refund key.
@@ -40,7 +64,7 @@ Choose **Store refunds** to see the final allocation. **Verify on Stellar** chec
 3. **Visitor.** Open that link in a third session. Once the cap clock expires choose **Release** and confirm. Anyone can pay the network fee. The contract fixes both recipients. No refund button is available to a visitor.
 4. **Store.** Refresh the order using the **Refresh** button in the original tab. Refund the tote before its five minutes expire. Inspect the four calls. The same tab can also play all roles using separate keys.
 
-Friendbot provisions temporary accounts. For test USDC the demo creates trustlines and uses a strict-receive path payment from the temporary buyer, capped at 10 test XLM per test USDC and 100 test USDC per order. Liquidity and network availability vary. Choose XLM if the exchange route is unavailable. Funding and network fees are separate from checkout proceeds.
+Friendbot provisions temporary accounts. For test USDC the demo creates trustlines and uses a strict-receive path payment from the temporary buyer, capped at 10 test XLM per test USDC and 120 test USDC per order. Liquidity and network availability vary. Choose XLM if the exchange route is unavailable. Funding and network fees are separate from checkout proceeds.
 
 **Optional wallet.** The [Varial adapter](src/offers/accounts.ts) requests a Testnet account and checks the network, signer and transaction. Wallet buyers need their own test balance. USDC recipients need trustlines. This path has been tested with a simulated extension only. The live recordings use disposable accounts. Never enter a seed phrase.
 
@@ -56,7 +80,7 @@ The [signed contract](offers/src/lib.rs) uses a [muxed contract address](https:/
 | `settle` | At or after cutoff anyone can execute the fixed split. The creator receives the floor of gross times basis points divided by 10,000. The store receives the remainder. Both transfers and state changes commit together or roll back. |
 | `get_quote` and `get` | Anyone may read. A submitted call can extend storage within the network cap. A simulation alone does not renew it. |
 
-Both assets have seven decimals. The signed contract allows 1–10,000 basis points, one second to 90 days per line and up to one million test units total. Its UI displays two items. The storage target is 120 days at three seconds per ledger, subject to the network cap. Long windows can require renewal or restoration. **Never pay a W or C address directly.** Only `fund` associates money with an order. Hemline cannot recover a direct transfer.
+Both assets have seven decimals. The signed contract allows 1–10,000 basis points, one second to 90 days per line and up to one million test units total. The checkout composer displays two items. The storage target is 120 days at three seconds per ledger, subject to the network cap. Long windows can require renewal or restoration. **Never pay a W or C address directly.** Only `fund` associates money with an order. Hemline cannot recover a direct transfer.
 
 | Testnet asset | Contract | Evidence |
 | --- | --- | --- |
@@ -77,7 +101,9 @@ A single long hold delays every creator. Shortening every hold can strand a buye
 
 - In a separate [time-based holdout](docs/holdout.md), a rule fixed before September 2011 assigned different terms within 3,720 later baskets. Of 40,546 shorter-term lines, 40,384 had no matching cancellation in 30 days. Moving eligibility forward by 23, 16 or 9 days newly misses 59, 47 or 14 of the 162 inferred matches respectively. [Change the deadline](https://stetang98.github.io/hemline/store.html#holdout) to see the tradeoff. These historical accounting entries cannot predict merchant demand.
 
-## Quick checkout · native XLM
+<details>
+<summary>Alternative demo · Quick checkout in native XLM</summary>
+
 
 [Quick checkout](https://stetang98.github.io/hemline/) is a smaller [contract](contract/src/lib.rs) in which the buyer supplies the terms at funding. Its 1–86,400 second windows and two-browser flow make it useful for comparing the two possible event orders. Use **Signed orders** above when a store needs to authorize terms before payment.
 
@@ -108,6 +134,8 @@ Run `npm run verify` after installing dependencies. The [independent reader](scr
 
 If Testnet history expires, live verification exits with an error. `npm run verify -- --offline` checks the saved invocation and event data for consistency only. A snapshot alone cannot prove ledger inclusion. Public Testnet resets can also remove the contract.
 
+</details>
+
 ## Build and test
 
 | Command | Scope |
@@ -115,13 +143,15 @@ If Testnet history expires, live verification exits with an error. `npm run veri
 | `npm run build` | Type-check and package the static app in `dist/` |
 | `npm test` | Integer accounting, SDK serialization, signing, retries, negative verification cases and browser compatibility |
 | `npm run e2e` | Checkout and planner at four widths, saved replays, offline failures, lookup and CSV regression checks. Build first. |
+| `npm run proof` | Check the four signed examples and the original native XLM reference using the saved data only |
+| `LIVE_RESERVE=1 npm run e2e` | Run the planner, a store-funded fee reserve, a visitor payout and an independent void |
 | `LIVE_TESTNET=1 npm run e2e` | Also check deployed code, perform a two-browser checkout and verify native transfers with test funds |
 | `LIVE_OFFERS=1 npm run e2e` | Include a three-browser test USDC checkout with trustlines, exchange, separate signers, live verification and a final reload |
 | `npm run witness -- USDC` or `npm run witness -- XLM` | Execute a signed order using temporary Testnet accounts and save the receipt in `.tmp/` |
 | `npm run rehearse` | Create another real Testnet order from Node. Does not replace reference evidence. |
 | `npm run format:check` | Check application and test formatting |
 
-The [signed contract suite](offers/src/test.rs) includes 18 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run both against native Rust and their release Wasm as shown below. Enable both live flags together for the full browser run.
+The [signed contract suite](offers/src/test.rs) includes 21 cases and the [quick checkout suite](contract/src/test.rs) includes 15. Run both against native Rust and their release Wasm as shown below. Enable all three live flags together for the full browser run.
 
 The browser suite uses Chrome or Playwright Chromium. Install a browser with `npx playwright install chromium` if needed. The browser compatibility unit test reports a skip when no browser is present.
 
@@ -148,6 +178,6 @@ Optional from the repository root, `npm run deploy:testnet` deploys a fresh quic
 - This is a Testnet prototype. The browser transfer verifier supports the demo’s single-invocation transaction shape and v4 metadata. The signed-order verifier supports direct source-account authorization. The contract has no product attribution, fulfillment or proof of delivery. Neither contract has received a production security audit.
 - Only full-line refunds are supported. The merchant decides whether to honor a return. The clock starts at payment. There is no dispute process, late clawback, partial quantity adjustment or automatic scheduler.
 - Holding gross proceeds costs the merchant liquidity. An expired item needs a caller to trigger payout. A missing recipient account must be restored or funded before retrying. Archived ledger entries may require restoration.
-- The UI uses recent contract events when available. Long-lived links can lose transaction history while the current order remains readable. The countdown estimates ledger time using the browser clock.
+- Fresh links search retained contract events in 10,000-ledger pages within a time budget. Incomplete results have an explicit history retry. Long-lived links can lose transaction history while the current order remains readable. The countdown estimates ledger time using the browser clock.
 
 Built by [Ste Tang](https://github.com/stetang98) · [@Stetang3438](https://x.com/Stetang3438). AI-assisted implementation, testing and research with Codex and Grok coordinated in Orca. [Original generated product art](docs/visual-assets.md). Source released under [MIT](LICENSE). Third-party libraries and fonts retain their licenses. The production build includes dependency notices and font license files.

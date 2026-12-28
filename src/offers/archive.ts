@@ -1,4 +1,5 @@
 import { Networks, xdr } from '@stellar/stellar-sdk/base'
+import six from '../../evidence/history/six.json' with { type: 'json' }
 import reserve from '../../evidence/history/reserve.json' with { type: 'json' }
 import usdc from '../../evidence/history/signed-usdc.json' with { type: 'json' }
 import xlm from '../../evidence/history/signed-xlm.json' with { type: 'json' }
@@ -8,7 +9,7 @@ import { assetFor, check, checkSignature, checkStep, references, replay } from '
 
 /** Local consistency only. Source signatures do not attest to ledger inclusion, close times or results. */
 export function replaySignedArchive(e: Entry) {
-  const archive = [usdc, xlm, reserve].find((a) => a.currency === e.currency && a.id === e.id)
+  const archive = [usdc, xlm, reserve, six].find((a) => a.currency === e.currency && a.id === e.id)
   check(archive, 'No saved Testnet history for this signed order.')
   const { network, currency, contract, token } = deployments[e.currency]
   check(

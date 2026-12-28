@@ -526,3 +526,72 @@ table {
     font-size: 14px;
   }
 }
+
+.handoff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  background: #eef3e6;
+  border: 1px solid #d1ddc5;
+  border-radius: 16px;
+  margin: 22px 0;
+  padding: 22px 26px;
+}
+.handoff h2 {
+  font-size: 25px;
+}
+.handoff p {
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+.handoff .small {
+  font-size: 14px;
+  color: var(--faded);
+}
+.plan-tools {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  min-width: 208px;
+}
+.plan-tools select {
+  font: 15px var(--mono);
+  min-width: 0;
+  max-width: 165px;
+  border-radius: 9px;
+  border: 1px solid #b9c7b5;
+  padding: 8px;
+  color: var(--ink);
+  background: white;
+}
+.plan-tools .primary,
+.plan-tools .textlink {
+  grid-column: 1/-1;
+  justify-self: stretch;
+  text-align: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.plan-tools .primary {
+  min-height: 42px;
+}
+.plan-tools [hidden] {
+  display: none;
+}
+.plan-tools label {
+  font-size: 14px;
+  font-weight: 600;
+}
+@media (max-width: 680px) {
+  .handoff {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+  }
+  .plan-tools select {
+    width: 100%;
+    max-width: none;
+  }
+}

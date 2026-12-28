@@ -2,7 +2,9 @@
 
 **Start with a marketplace that already holds gross payments for one store at a time.** If the platform reserves the whole basket until the longest return window closes, one short-window item can strand proceeds for both a creator and the store. Hemline lets either party or a third party release that item independently.
 
-**Keep a fee-only reserve for ordinary affiliate accounting.** It ties up much less capital. It also leaves the store to fund the rest of a refund and relies on the operator to pay commissions. The extra cost of a funded on-chain refund makes sense only if a marketplace needs that reserve and independent execution.
+**Keep a fee-only reserve for ordinary affiliate accounting.** It ties up much less capital. It also leaves the store to fund the rest of a refund and relies on the operator to pay commissions unless the fees themselves are escrowed. The extra cost of a funded on-chain refund makes sense only if a marketplace needs that reserve and independent execution.
+
+**Both options run on Testnet.** In the [fee-only example](https://stetang98.github.io/hemline/desk.html?case=reserve), the store funds just $15.60 of commissions on an illustrative $120 basket. The remaining $104.40 never enters this escrow. The example compresses 30 and 11 days to 120 and 44 seconds. Only the fee amounts, creator addresses, windows and 100% allocations are in the quote. The original sale price, attribution and return evidence remain outside the contract.
 
 ## A decision on six fictional lines
 

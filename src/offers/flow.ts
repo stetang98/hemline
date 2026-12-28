@@ -7,8 +7,9 @@ import { loadTestUSDC } from './liquidity.ts'
 import { verifyTerms, total, type Currency, type Entry } from './model.ts'
 import type { Terms, Notify, Tx } from '../types.ts'
 import { load } from './read.ts'
+import { isReserve, reserveTerms } from './reserve.ts'
 
-export type Draft = { currency: Currency; terms: Terms[] }
+export type Draft = { currency: Currency; terms: Terms[]; feesOnly?: boolean }
 export type Open = { currency: Currency; id: string; transactions: Tx[] }
 type Demo = Awaited<ReturnType<typeof prepareDemo>>
 const demo = new Map<string, Demo>()
@@ -38,8 +39,14 @@ export async function issue(
   progress('Checking the deployed contract…')
   await attest(currency)
   const parties = wallet ? undefined : await prepare(currency, progress)
+  if (d.feesOnly && (!parties || currency !== 'USDC'))
+    throw Error('Use a demo store for this Testnet fee reserve.')
+  if (d.feesOnly && parties) parties.seller = parties.buyer
   const seller = wallet ?? parties!.seller
-  const terms = d.terms.map((t, i) => ({ ...t, creator: parties?.creators[i].address ?? t.creator }))
+  const terms = (d.feesOnly ? reserveTerms(d.terms) : d.terms).map((t, i) => ({
+    ...t,
+    creator: parties?.creators[i].address ?? t.creator,
+  }))
   if (!parties) {
     progress('Checking recipient accounts…')
     await Promise.all(
@@ -54,7 +61,13 @@ export async function issue(
   const result = await load(currency, id, o.transactions)
   if (result.quote.seller !== seller.address) throw Error('Unexpected quote seller.')
   verifyTerms(terms, result.quote.terms)
-  return result
+  if (!d.feesOnly) return result
+  progress('Funding commissions from the same store account…')
+  o.transactions.push(await act(result, 'pay', 0, undefined, progress))
+  const funded = await load(currency, id, o.transactions)
+  if (!isReserve(funded))
+    throw Error('The payer differs from the store. Inspect Signed orders before continuing.')
+  return funded
 }
 function prepare(currency: Currency, progress: Notify) {
   progress(

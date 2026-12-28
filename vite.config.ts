@@ -8,6 +8,7 @@ export default defineConfig({
       configureServer(server) {
         server.middlewares.use((req, _, next) => {
           if (
+            req.url === '/overview.mp4' ||
             req.url === '/demo.mp4' ||
             req.url === '/signed.mp4' ||
             req.url === '/desk.png' ||
@@ -29,7 +30,7 @@ export default defineConfig({
         },
       },
       generateBundle() {
-        for (const fileName of ['cover.png', 'desk.png', 'demo.mp4', 'signed.mp4']) {
+        for (const fileName of ['cover.png', 'desk.png', 'demo.mp4', 'signed.mp4', 'overview.mp4']) {
           this.emitFile({ type: 'asset', fileName, source: readFileSync('docs/' + fileName) })
         }
       },
