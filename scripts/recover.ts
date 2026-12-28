@@ -1,43 +1,16 @@
 import { fileURLToPath } from 'node:url'
 import { StrKey } from '@stellar/stellar-sdk/base'
-import { Server } from '@stellar/stellar-sdk/rpc'
-import { attest } from '../src/attest.ts'
+import { inspect } from '../src/bound/inspect.ts'
 import deployment from '../src/bound/deployment.ts'
-import { items, validateBinding } from '../src/bound/manifest.ts'
+import { items } from '../src/bound/manifest.ts'
 import { orderId } from '../src/chain/codec.ts'
-import { readPool, release } from '../src/joint/client.ts'
-import { assertState, candidates, samePool, sum, totals } from '../src/joint/model.ts'
+import { release } from '../src/joint/client.ts'
+import { assertState, samePool, sum, totals } from '../src/joint/model.ts'
 import { amount } from '../src/money.ts'
 import { provision, temporary } from '../src/offers/accounts.ts'
 
 const { contract } = deployment
-const rpc = new Server('https://soroban-testnet.stellar.org', { timeout: 12_000 })
 const usage = 'Usage: npx tsx scripts/recover.ts <order-id> <expected-creator-G-address> [--release]'
-
-async function inspect(id: string, creator: string, previous?: { sequence: number; at: number }) {
-  const code = await attest('bound')
-  if (previous) assertState(code.ledger >= previous.sequence, 'Testnet RPC returned a stale ledger.')
-  const pool = await validateBinding(id, await readPool(contract, id, true))
-  assertState(pool.creator === creator, 'The pool does not pay the expected creator.')
-
-  // Only a closed Testnet ledger can open a release window.
-  const { sequence, closeTime, headerXdr } = await rpc.getLatestLedger()
-  const at = Number(headerXdr.scpValue.closeTime)
-  assertState(
-    Number.isSafeInteger(sequence) &&
-      sequence === headerXdr.ledgerSeq &&
-      sequence >= code.ledger &&
-      sequence <= code.liveUntil &&
-      Number.isSafeInteger(at) &&
-      String(at) === closeTime &&
-      (!previous || (sequence === previous.sequence ? at === previous.at : at > previous.at)) &&
-      pool.opened >= Number(deployment.deploy.at) &&
-      pool.opened <= at &&
-      pool.cutoffs.every((t, i) => !(pool.paid & (1 << i)) || t <= at),
-    'Stale or inconsistent Testnet ledger or close time.',
-  )
-  return { pool, sequence, at, mask: candidates(pool, at, 'release') }
-}
 
 function report(id: string, { pool, sequence, at, mask }: Awaited<ReturnType<typeof inspect>>) {
   const { total, store, creator, held } = totals(pool)

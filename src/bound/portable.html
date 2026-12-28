@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://horizon-testnet.stellar.org https://soroban-testnet.stellar.org https://friendbot.stellar.org; script-src 'sha256-SCRIPT_DIGEST'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Hemline · Saved payout</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f8f1;color:#123f31;font:17px/1.42 -apple-system,system-ui,sans-serif}
+main{max-width:690px;padding:24px 18px;margin:auto}header,section{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:0 0 20px}strong{font:700 30px Georgia;letter-spacing:-1px}em{font-family:Arial;color:#df5b25;letter-spacing:0;font-weight:950;font-style:italic}small,summary{font-size:14px}
+article{background:#153f31;color:white;border-radius:20px;padding:24px}
+h1{font:600 38px/1.12 Georgia;letter-spacing:-1px;margin:12px 0}#total{color:#dcfe86;font:600 58px/1 Georgia;letter-spacing:-1px}article small{color:#c3dbcd}
+figure{margin:16px 0 0}b{display:block}section>div{flex:1}
+button{font:650 16px/1.4 system-ui;color:white;background:#163e31;border:0;border-radius:10px;padding:14px 16px;cursor:pointer;width:100%;margin:8px 0}
+button:disabled{opacity:.6}#send{background:#ce4a19;color:white}#status{margin:15px 0 5px;font-weight:550;overflow-wrap:anywhere}code{display:block;overflow-wrap:anywhere;font:14px/1.44 monospace;margin-top:4px}
+aside{border:1px solid #d8ded4;background:white;padding:15px 17px;margin:12px 0;border-radius:12px}aside b,#proof b{font-size:14px}details{margin-top:17px}summary{cursor:pointer;font-weight:650}#items div{display:grid;grid-template-columns:1fr 1fr 1fr;padding:7px 0;border-top:1px solid #d8ded4}#items span:last-child{text-align:right}#items{margin:12px 0}footer{margin-top:14px;color:#496759;font-size:14px}
+@media(max-width:490px){strong{font-size:24px}header small{font-size:12px}article{padding:18px}h1{font-size:30px}#total{font-size:45px}body{font-size:16px}}
+</style></head>
+<body data-order="HEMLINE_PUBLIC_REFERENCE"><main>
+<header><strong><em>///</em> Hemline</strong><small>Saved file　/　Stellar Testnet</small></header>
+<article><small>Available for the creator · test USDC</small><h1 id="state">Check your payout</h1><div id="total">—</div>
+<figure id="facts" hidden><section><div><small>Returned</small><b id="store"></b></div><div><small>Creator paid</small><b id="paid"></b></div><div><small>Held</small><b id="held"></b></div></section><small id="clock"></small></figure></article>
+<div id="status" role="status">Read directly from Stellar. The shop and Hemline can be offline.</div>
+<button id="send" type="button" hidden disabled>Release</button>
+<button id="read" type="button" disabled>Check on Stellar</button>
+<aside id="proof" hidden><b>Confirmed release transaction</b><code id="hash"></code></aside>
+<aside><b>Fixed creator address · compare with your own</b><code id="address"></code>
+<small>Order <span id="order"></span></small></aside>
+<details><summary>Review items and contract</summary><div id="items"></div><small>Testnet contract</small><code id="target"></code><small>Item digest</small><code id="manifest"></code></details>
+<footer>Requires internet and live Stellar Testnet services. This file contains public identifiers only. Check reads the ledger. Release creates a temporary account with Friendbot to submit a transaction. Never enter a seed phrase. Demo assets have no monetary value.</footer>
+</main><script>INLINE_CODE</script></body></html>

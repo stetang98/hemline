@@ -1,3 +1,4 @@
+import { payoutFile } from './scripts/payout-file.ts'
 import { defineConfig } from 'vite'
 import { readFileSync } from 'node:fs'
 export default defineConfig({
@@ -6,8 +7,18 @@ export default defineConfig({
     {
       name: 'demo-media',
       configureServer(server) {
+        server.middlewares.use('/payout.html', async (_req, res, next) => {
+          try {
+            res.setHeader('Content-Type', 'text/html; charset=utf-8')
+            res.end(await payoutFile())
+          } catch (e) {
+            next(e)
+          }
+        })
         server.middlewares.use((req, _, next) => {
           if (
+            req.url === '/exit.mp4' ||
+            req.url === '/exit.vtt' ||
             req.url === '/creator.mp4' ||
             req.url === '/creator.png' ||
             req.url === '/mandate.mp4' ||
@@ -36,8 +47,11 @@ export default defineConfig({
           )
         },
       },
-      generateBundle() {
+      async generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'payout.html', source: await payoutFile() })
         for (const fileName of [
+          'exit.mp4',
+          'exit.vtt',
           'creator.mp4',
           'creator.png',
           'mandate.mp4',

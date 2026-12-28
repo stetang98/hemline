@@ -1,24 +1,25 @@
-# Hemline · Who can take back a creator’s commission?
+# Hemline · Can you get paid if the shop goes quiet?
 
-**A shop claims six returns. A warehouse confirms five. Who gets the last commission?** On Stellar Testnet, Hemline returned 7 of 9 test USDC to the shop. A visitor released the remaining 2 to the creator, without asking the shop to sign again.
+**We closed the shop, creator and warehouse tabs. Then we blocked Hemline.** A visitor opened a saved file and released the last commission to its creator on Stellar Testnet. The caller could neither collect it nor change its destination.
 
-[**Try swapping two items**](https://stetang98.github.io/hemline/creator.html) · [**Watch 60 seconds**](https://stetang98.github.io/hemline/creator.mp4) · [**Soroban contract**](bound/src/lib.rs) · [**Check the business case**](https://stetang98.github.io/hemline/pilot.html#advance)
+[**Try the receipt**](https://stetang98.github.io/hemline/creator.html) · [**Watch 60 seconds**](https://stetang98.github.io/hemline/exit.mp4) · [**Soroban contract**](bound/src/lib.rs) · [**Can a brand afford it?**](https://stetang98.github.io/hemline/pilot.html#reserve)
 
-[![Hemline commission receipt. The creator keeps the cap fee after five other fees return to the shop.](docs/creator.png)](https://stetang98.github.io/hemline/creator.html)
+[![Hemline commission receipt. Five returns sent 7 test USDC back to the shop and the remaining 2 went to the creator.](docs/creator.png)](https://stetang98.github.io/hemline/creator.html)
 
 A [merchant reported](https://community.shopify.com/t/loophole-for-abuse-on-shopify-collabs/719041) that five of six items came back and the commission stayed at six. An ordinary adjustment can fix that. We invented a sixth claim to test the opposite risk. What protects the creator when the store wants the last fee back too?
 
-The creator chooses the returns desk and signs the [item list](evidence/manifest.json), shop, fees and deadlines. The store deposits just the commissions. Only a matching pair of timely approvals can send an item’s fee back. After its cutoff anyone can trigger payment to the named creator. The shop cannot replace the warehouse or change the list it signed. The contract cannot inspect a parcel. All four roles in these runs were operated by the builder.
+The creator chooses the returns desk and signs the [item list](evidence/exit-manifest.json), shop, fees and deadlines. The store deposits just the commissions. Only a matching pair of timely approvals can send an item’s fee back. After its cutoff anyone can trigger payment to the named creator. The shop cannot replace the warehouse or change the list it signed. The contract cannot inspect a parcel. All four roles in these runs were operated by the builder.
 
 ### Check the receipt in a minute
 
-1. Choose **Try swapping items** and **Simulate on Stellar**. Swapping the cap and tote without changing any prices fails at funding and at approval (**#19**). Changing only the desk fails with **#17**. The original order returns **#4**, already funded. All four checks are unsigned.
-2. **Verify on Stellar** checks the deployed code, current state and [five transactions](evidence/bound-order.json). **Item list** lets you download both versions and check either file locally. **Verify saved signatures** checks the [archive](evidence/history/bound.json) if history expires. Offline evidence cannot establish ledger inclusion.
-3. [Run a fresh order](https://stetang98.github.io/hemline/sign.html) or [follow four separate sessions](docs/creator-protection.md#try-four-roles). The video used a separate Testnet order. Both runs ended at 7 for the store, 2 for the creator and 0 held.
+1. Choose **Try the saved file** and open the downloaded HTML in desktop Chrome. Close the site and click **Check on Stellar**. The recorded order has already paid out. The file still needs internet and live Stellar services. [Browser test and source-only recovery](docs/site-exit.md).
+2. Choose **Try swapping items** and **Simulate on Stellar**. Swapping the cap and tote without changing any prices fails at funding and at approval (**#19**). Changing only the desk fails with **#17**. The original order returns **#4**, already funded. All four checks are unsigned.
+3. **Verify on Stellar** checks the deployed code, current state and [five transactions](evidence/exit-order.json). A second check reconciles the [credit to the creator](https://horizon-testnet.stellar.org/transactions/e7acba040d07ce2a72ac9c7ca74201c766bffcbe14a8a40c2a2039b4a204f392/effects) against Horizon. **Item list** lets you download both versions and check either file locally. **Verify saved signatures** checks the [archive](evidence/history/exit.json) if history expires. Offline evidence cannot establish ledger inclusion.
+4. [Run a fresh order](https://stetang98.github.io/hemline/sign.html) or [follow four separate sessions](docs/creator-protection.md#try-four-roles). The narrated film follows the same order as the receipt, with shorter waits. The store recovered 7 test USDC, the creator received 2 and the contract held 0.
 
 ### Who would use it?
 
-Start with a creator manager who needs a funded commitment for a kept-item campaign. A partnerships lead must agree to reserve the fees. [Compare two closed cycles](https://stetang98.github.io/hemline/pilot.html) against ordinary shop adjustments first. The disputed example restores $4 to the creator over two cycles but leaves a negative enforcement budget. The [early payment comparison](docs/creator-protection.md#what-would-make-this-worth-buying) only counts a documented avoidable cost. No qualifying orders in our 14-order check, no outside pilot and no paid use.
+Start with a creator manager who needs a funded commitment for a kept-item campaign. Some [retailers already advertise auto-deposit](docs/brand-deposit.md). A general balance can cover other obligations first. The brand must agree to earmark each fee, accept an independent desk and [set a limit on open orders](https://stetang98.github.io/hemline/pilot.html#reserve). [Why advertiser funding matters](docs/payment-default.md). [Compare two closed cycles](https://stetang98.github.io/hemline/pilot.html) against ordinary shop adjustments first. The disputed example restores $4 to the creator over two cycles but leaves a negative enforcement budget. The [early payment comparison](docs/creator-protection.md#what-would-make-this-worth-buying) only counts a documented avoidable cost. No qualifying orders in our 14-order check, no outside pilot and no paid use.
 
 [Buyer evidence](docs/pilot.md) · [148 public offer listings](evidence/terms.json) · [Offline ShipHero example](docs/shiphero.md) · [Excluded policies](docs/partial-policies.md) · [Match two files](https://stetang98.github.io/hemline/match.html)
 
@@ -32,7 +33,7 @@ npm ci && npm run dev -- --open /creator.html
 
 Use HTTPS or localhost. No backend, environment variables, wallet or Rust installation required. This is a Stellar Testnet prototype using valueless test assets. The recorded order works without network history. Fresh runs depend on Friendbot, Horizon, Soroban RPC and available Testnet USDC liquidity.
 
-From a fresh install, run `npm run verify:bound -- --offline` for the saved signatures and canonical file, then `npm run verify:bound` for current Stellar Testnet reads and the four simulations. [See the evidence and limitations](docs/creator-protection.md).
+From a fresh install, run `npm run verify:exit -- --offline` for saved signatures and the canonical file. Then run `npm run verify:exit` for current Stellar Testnet reads, the Horizon credit and four unsigned simulations. [Reproduce the filmed run](docs/site-exit.md). The [previous item-bound order](docs/creator-protection.md) is still available with `npm run verify:bound`.
 
 ## Earlier desk-only proof
 

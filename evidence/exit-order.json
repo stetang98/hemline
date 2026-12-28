@@ -1,0 +1,72 @@
+{
+  "id": "2202154843203286069",
+  "pool": {
+    "store": "GCCFZK2MALOYYDO3DKICV2N5YZAFBNTXGQ5TQREE6ZULOYHMC3MYAG5M",
+    "desk": "GBBKCKKO6I3VE3BO3JVNGEV2XNYOUEVKUKH4HAABPKJSTAQ3S7B7F6ID",
+    "creator": "GDVOTLVPXWG4XBY5NINT4RB74RARWPLLYL4LB23QZ3DJBYP33T7ID4PL",
+    "fees": [
+      "10000000",
+      "12000000",
+      "14000000",
+      "16000000",
+      "18000000",
+      "20000000"
+    ],
+    "cutoffs": [
+      1798468036,
+      1798468036,
+      1798468036,
+      1798468036,
+      1798468036,
+      1798467781
+    ],
+    "opened": 1798467736,
+    "store_ok": 63,
+    "desk_ok": 31,
+    "voided": 31,
+    "paid": 32,
+    "manifest": "09414463e5481ad545261680a1e0f151ce7341a436561354c1b7b9847af9257f"
+  },
+  "steps": [
+    {
+      "hash": "d9342fb72861ca9959c6a72440ca38a17125c451e7ee3094856b6eb82e4de8c2",
+      "ledger": 6488810,
+      "at": 1798467711,
+      "kind": "nominate",
+      "source": "GDVOTLVPXWG4XBY5NINT4RB74RARWPLLYL4LB23QZ3DJBYP33T7ID4PL",
+      "mask": 0
+    },
+    {
+      "hash": "7ed40845c3fc97925e9055e36d91b10cb9e1a886499e5e61c959aa33382da0d6",
+      "ledger": 6488815,
+      "at": 1798467736,
+      "kind": "reserve",
+      "source": "GCCFZK2MALOYYDO3DKICV2N5YZAFBNTXGQ5TQREE6ZULOYHMC3MYAG5M",
+      "mask": 0
+    },
+    {
+      "hash": "bf729f1bcf58357c0790f1140d63b95846bd82516ab53735ba6c1e94f54f5d91",
+      "ledger": 6488817,
+      "at": 1798467746,
+      "kind": "approve",
+      "source": "GCCFZK2MALOYYDO3DKICV2N5YZAFBNTXGQ5TQREE6ZULOYHMC3MYAG5M",
+      "mask": 63
+    },
+    {
+      "hash": "9a7f10a1d24e165ddea72975b7af39909d18a9f8d8e209bdd89593e2a04ef713",
+      "ledger": 6488820,
+      "at": 1798467761,
+      "kind": "approve",
+      "source": "GBBKCKKO6I3VE3BO3JVNGEV2XNYOUEVKUKH4HAABPKJSTAQ3S7B7F6ID",
+      "mask": 31
+    },
+    {
+      "hash": "e7acba040d07ce2a72ac9c7ca74201c766bffcbe14a8a40c2a2039b4a204f392",
+      "ledger": 6488830,
+      "at": 1798467811,
+      "kind": "release",
+      "source": "GDQJOXGOJRVPIPL4V74UXNXNVU3MZADS43NS45GMGYVWBW5BS5ZHMXP6",
+      "mask": 32
+    }
+  ]
+}

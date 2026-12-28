@@ -598,3 +598,41 @@
 .cr .paper td {
   font-variant-numeric: tabular-nums;
 }
+
+.cr .pitch .row {
+  gap: 12px 24px;
+}
+.cr #swap {
+  color: #a53c1a;
+  font-size: 15px;
+}
+.cr #notice {
+  font-size: 15px;
+  color: var(--soft);
+}
+.cr h1 {
+  font-size: clamp(40px, 4.5vw, 65px);
+  letter-spacing: -0.044em;
+}
+@media (max-width: 760px) {
+  .cr h1 {
+    font-size: clamp(31px, 9.1vw, 56px);
+  }
+  .cr .pitch .row {
+    gap: 10px 19px;
+  }
+  .cr .pitch p {
+    line-height: 1.36;
+  }
+  .cr #swap {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .cr .pitch .cta {
+    padding: 12px;
+  }
+  .cr .pitch .row {
+    gap: 9px 13px;
+  }
+}

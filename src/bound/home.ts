@@ -1,6 +1,7 @@
 import '../style.css'
 import './home.css'
-import receipt from './record.ts'
+import receipt from '../../evidence/exit-order.json' with { type: 'json' }
+import { downloadPass } from './save'
 import deployment from './deployment.ts'
 import { consent } from '../mandate/terms'
 import { totals } from '../joint/model'
@@ -18,7 +19,7 @@ const descriptions = [
   'The store sets aside all six commissions. The customer’s payment stays with the shop.',
   'The store claims all six returns. Its signature alone cannot move a single fee.',
   'The warehouse confirms five. The store gets 7 back. The cap fee is still locked.',
-  'After the cap deadline, a visitor triggers payment from escrow. No new store signature is needed.',
+  'Anyone can trigger a payout after the deadline. Only the named creator can receive the cap fee.',
 ]
 const fields = ['Creator', 'Store', 'Store', 'Warehouse', 'Visitor']
 const link = (n: number) => ext(explorer('tx', steps[n].hash), 'Ledger ' + steps[n].ledger)
@@ -40,9 +41,9 @@ q('#receipt').innerHTML =
 <div class="links"><a class="here" href="./creator.html">Creator receipt</a><a href="./pilot.html">Business case</a><a href="./match.html">Payout check</a></div>
 <a class="src" href="${repo}">${ic('Github')} Source code</a></div></div>
 <div class="page">
-<section class="mast"><div><div class="flag"><i></i>Stellar Testnet · recorded payment</div><h1>Six fees claimed.<br><em>One was yours.</em></h1></div>
-<div class="pitch"><p>A shop claims six returns. Your warehouse confirms five. The shop can’t reclaim your commission on the cap or substitute another item.</p>
-<div class="row"><button id="swap" class="cta">${ic('ScanLine', 19)} Try swapping items</button><a href="./creator.mp4" class="film">▶　Watch 60s</a></div></div></section>
+<section class="mast"><div><div class="flag"><i></i>Stellar Testnet · recorded payment</div><h1>The shop goes quiet.<br><em>Can you get paid?</em></h1></div>
+<div class="pitch"><p>A store claims six returns. The creator’s warehouse confirms five. With Hemline blocked, a visitor used a saved file to release the last commission.</p>
+<div class="row"><button id="exit" class="cta">${ic('ReceiptText', 18)} Try the saved file</button><a href="./exit.mp4" class="film">▶　Watch 60s</a><button id="swap" class="flat">${ic('ScanLine', 19)} Try swapping items</button></div></div></section>
 <section class="grid">
 <article class="pay"><div class="eyeline">${ic('LockKeyhole', 17)} <span id="owner"></span><small>Test USDC</small></div>
 <div id="allocation" aria-live="polite"></div><button class="cta" id="live">${ic('ShieldCheck', 19)} Verify on Stellar</button><p class="quiet">No wallet or login</p></article>
@@ -54,9 +55,9 @@ q('#receipt').innerHTML =
 <div class="row"><a class="cta" href="./sign.html">Rehearse in one tab ${ic('ArrowRight')}</a>${['store', 'desk', 'creator'].map((role, i) => '<a target="_blank" rel="noopener" href="./sign.html?role=' + role + '">' + ['Store', 'Warehouse', 'Creator'][i] + ' ↗</a>').join('')}</div></div>
 <div class="how"><div class="flag">Proof you can check</div><h2>What did everyone sign?</h2><p>Four signatures refer to one list of products, quantities, fees and deadlines. You can check the file without connecting to Stellar. A matching file cannot prove a parcel arrived.</p><div class="row"><button id="archive" class="flat">Verify saved signatures →</button>${ext(explorer('contract', deployment.contract), 'Contract')}</div></div></section>
 <section class="business"><div class="flag">For creator managers</div><h2>Who still needs to pay you?</h2>
-<div class="cols"><div><h3>Before a campaign</h3><p>Check whether a partner will reserve each attributed fee when an order comes in. No deposit means no protection. This demo starts after attribution.</p><a href="./pilot.html#advance">Compare the cost of getting paid early →</a></div>
+<div class="cols"><div><h3>Before a campaign</h3><p>Agree on a cap with the brand. A general account balance can pay other bills first. Here, the shop reserves each fee for a specific order. Unfunded sales have no protection.</p><a href="./pilot.html#reserve">How many orders can the brand cover? →</a></div>
 <div><h3>When returns close</h3><p>Keep your existing system if both sides trust its corrections. For disputed items, compare the shop’s decision with an independent count and the resolved payout.</p><a href="./pilot.html">Check two payout cycles →</a></div>
-<div><h3>After the deadline</h3><p>Even if the shop goes silent, a funded fee without two timely approvals can go to its creator. Someone must submit the release. A late warehouse can cause a wrong payment.</p><a href="${repo}/blob/main/docs/creator-protection.md">See the evidence and costs ↗</a></div></div></section>
+<div><h3>After the deadline</h3><p>Save the file before leaving. A visitor can trigger payment to the original address. You still need Stellar and access to your receiving account. A late warehouse can cause a wrong payout.</p><a href="${repo}/blob/main/docs/site-exit.md">See the test and limits ↗</a></div></div></section>
 <div class="end"><span>Hemline　/　Stellar Testnet</span><a href="./mandate.html">Earlier desk test</a><a href="./joint.html">Store-only control</a><a href="${repo}/blob/main/bound/src/lib.rs">Soroban source ↗</a></div>
 </div><dialog id="audit" aria-labelledby="atitle"><div class="top"><h2 id="atitle"></h2><button aria-label="Close" id="close">${ic('X', 23)}</button></div><div id="body"></div></dialog>`
 function render(i: number) {
@@ -183,7 +184,7 @@ function swap() {
     btn.disabled = true
     result.textContent = 'Checking code and simulating four calls…'
     try {
-      const { fund, vote, control, desk } = await (await import('./check')).challenge()
+      const { fund, vote, control, desk } = await (await import('./exit')).swapTest()
       result.innerHTML = `<p class="result">Swap rejected · #19</p><p>Store funding and desk approval rejected the changed list. No transaction was sent.</p>${[fund, vote, desk, control].map((r, i) => '<div class="eventline"><span>' + ['Fund · changed list', 'Vote · changed list', 'Replace desk', 'Original · duplicate'][i] + '</span><b>#' + r.code + ' · ' + r.ledger + '</b></div>').join('')}`
     } catch (e) {
       result.textContent = 'No rejection verified. ' + (e as Error).message
@@ -207,12 +208,24 @@ async function check(live: boolean) {
   again.onclick = () => check(live)
   q('#other').onclick = () => check(!live)
   try {
-    const api = await import('./check')
+    const api = await import('./exit')
     if (live) {
-      const v = await api.liveProof()
-      out.innerHTML = `<p class="result">Verified · 5 calls and 3 transfers</p><p>Item digest, authorizations, transfers and final state agree. Ledger ${v.ledger}. Deployed code matches all ${v.code.bytes.toLocaleString('en-US')} bytes. Calls cost ${amount(v.charged)} test XLM, excluding setup and exchange.</p>`
+      const v = await api.liveExit()
+      out.innerHTML = `<p class="result">Verified · 5 calls and 3 transfers</p><p>Item digest, authorizations, transfers and final state agree. Ledger ${v.ledger}. Deployed code matches all ${v.code.bytes.toLocaleString('en-US')} bytes. Calls cost ${amount(v.charged)} test XLM, excluding setup and exchange.</p><p id="credit">Cross-checking the creator’s credit on Horizon…</p>`
+      const credit = out.querySelector('#credit')!
+      try {
+        const hit = await api.checkPayout(v.fees)
+        credit.textContent =
+          'Horizon matched the 2.00 test USDC credit to ' +
+          short(pool.creator) +
+          ' at ledger ' +
+          hit.ledger +
+          '. The caller paid the release fee.'
+      } catch {
+        credit.textContent = 'The separate Horizon credit check did not complete. Retry before relying on it.'
+      }
     } else {
-      await api.localProof()
+      await api.localExit()
       out.textContent =
         'Local only · 5 signed calls and 3 transfers match the saved list. Files cannot prove inclusion, execution, timing or current state.'
     }
@@ -224,3 +237,35 @@ async function check(live: boolean) {
 }
 q('#live').onclick = () => check(true)
 q('#archive').onclick = () => check(false)
+
+function savedFile() {
+  open(
+    'Try without Hemline',
+    `
+ <p><b>We closed three tabs and blocked this site.</b> A visitor opened a local HTML file in a fresh browser and released 2.00 test USDC to the creator. You can recheck that same order.</p>
+ <div class="eventline"><span>Release</span>${link(4)}</div>
+ <div class="eventline"><span>Creator</span><b>${short(pool.creator, 8)}</b></div>
+ <button class="cta" id="download">Save payout file ↓</button>
+ <div role="status" id="notice">Already settled. It can’t pay twice.</div>
+ <p>Open the download in desktop Chrome, close this tab and choose <b>Check on Stellar</b>. Compare the recipient with the original address.</p>
+ <code>${pool.creator}</code>
+ <p class="note">Internet and Stellar Testnet are required. The file includes public details and executable code. No keys or wallet prompts. Only open a file you trust. The payment is on chain. The closed tabs are a browser test.</p>
+ <div class="row"><a href="./sign.html">Try a fresh order →</a><a href="${repo}/blob/main/docs/site-exit.md">Test and CLI ↗</a></div>`,
+  )
+  const btn = q<HTMLButtonElement>('#download'),
+    status = q('#notice')
+  btn.onclick = async () => {
+    btn.disabled = true
+    status.textContent = 'Preparing a standalone copy…'
+    try {
+      await downloadPass(id, pool.creator)
+      status.textContent = 'Open hemline-' + id + '.html on your computer. This order is already settled.'
+    } catch {
+      status.textContent = 'Could not save the file. Please try again.'
+    } finally {
+      btn.disabled = false
+    }
+  }
+}
+q('#exit').onclick = savedFile
+if (location.hash === '#file') savedFile()

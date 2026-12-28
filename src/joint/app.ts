@@ -1,3 +1,4 @@
+import { downloadPass } from '../bound/save.ts'
 import boundDeployment from '../bound/deployment.ts'
 import { boundPage, commitment, swapped } from '../bound/manifest'
 import { card, work, example, pin, labels, signedTerms, startInfo, handoff, type Keys } from '../mandate/view'
@@ -161,7 +162,7 @@ function drawLive(p: Pool) {
           ? 'Confirm the items received at the desk. Only fees approved by both sides go back to the store.'
           : 'Waiting for matching approvals or a deadline. Refresh for the other account’s decision.'
   board.innerHTML = `<div class="intro-j active-j"><div><div class="micro"><i></i>Stellar Testnet　/　${role}</div>
- <h1>${held ? 'Fees in escrow.' : 'Order closed.'}</h1><div class="order-num">#<span id="oid">${safe(id)}</span> ${btn('copy', ic('Copy', 16) + ' Copy link')}</div></div>
+ <h1>${held ? 'Fees in escrow.' : 'Order closed.'}</h1><div class="order-num">#<span id="oid">${safe(id)}</span> ${btn('copy', ic('Copy', 16) + ' Copy link')}</div>${boundPage ? btn('save-file', '↓ Save payout file') : ''}</div>
  <div class="lead"><p>${tip}</p>${actionBar(p)}</div></div>
  <div class="layout"><section class="decisions"><div class="title-j"><h2>Return approvals</h2>${btn('terms', 'View terms ↗')}</div>
  ${matrix(p)}${boundPage && 'manifest' in p ? '<p class="fine-j">Signed items checked · ' + safe(String(p.manifest).slice(0, 16)) + '…</p>' : ''}<div class="after">${next ? `<span>Next cutoff in <b data-clock="${next}">${formatTime(next - now())}</b></span>` : '<span>Ledger time decides eligibility</span>'}
@@ -585,6 +586,14 @@ async function perform(cmd: string) {
   if (cmd === 'dismiss') {
     warning = ''
     draw()
+    return
+  }
+  if (cmd === 'save-file' && boundPage && pool && id) {
+    await downloadPass(id, pool.creator)
+    modal(
+      'Your payout file',
+      '<p>Keep the downloaded HTML file. Open it in Chrome to check Stellar and release due fees if this site is down. It contains only the order number, creator address and program code. No keys.</p><p>Testnet access is required. Verify the creator address before relying on the file.</p>',
+    )
     return
   }
   if (cmd === 'copy') return copy(id ? pathFor(id) : location.origin + location.pathname + '?step=' + stage)

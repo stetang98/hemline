@@ -292,3 +292,26 @@ for (const currency of ['XLM', 'USDC'] as const) {
     })
   })
 }
+
+test('A lost faucet response is recovered through public account reads without a second request', async (t) => {
+  const signer = temporary()
+  let attempts = 0,
+    faucets = 0
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    if (url.startsWith('https://friendbot.stellar.org/?addr=')) {
+      faucets++
+      throw new TypeError('Failed to fetch')
+    }
+    assert.ok(url.endsWith('/accounts/' + signer.address))
+    if (++attempts === 1) throw new TypeError('Failed to fetch')
+    if (attempts === 2) return new Response(null, { status: 404 })
+    return Response.json({
+      account_id: signer.address,
+      sequence: '1',
+      balances: [{ asset_type: 'native', balance: '5' }],
+    })
+  })
+  await provision(signer)
+  assert.equal(faucets, 1)
+  assert.equal(attempts, 3)
+})

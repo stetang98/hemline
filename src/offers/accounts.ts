@@ -95,9 +95,16 @@ function stroops(value: string) {
 
 async function account(address: string) {
   if (!StrKey.isValidEd25519PublicKey(address)) throw new Error('Invalid Stellar account.')
-  const response = await fetch(`${horizon}/accounts/${address}`, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(12_000),
+  const read = () =>
+    fetch(`${horizon}/accounts/${address}`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(12_000),
+    })
+  // Retry an interrupted read only. Never infer absence from a transport failure.
+  const response = await read().catch(async (error) => {
+    if (!(error instanceof TypeError)) throw error
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    return read()
   })
   if (response.status === 404) return null
   if (!response.ok) throw new Error('Could not read the Testnet account.')
@@ -122,14 +129,16 @@ export async function balances(address: string): Promise<{ xlm: string; usdc: st
 async function fund(address: string) {
   const response = await fetch(`https://friendbot.stellar.org/?addr=${address}`, {
     signal: AbortSignal.timeout(30_000),
-  })
-  if (!response.ok) throw new Error('Friendbot could not fund the Testnet account.')
+  }).catch(() => null)
+  // A lost faucet response may still have funded this exact address. Poll without resubmitting.
+  if (response && !response.ok) throw new Error('Friendbot could not fund the Testnet account.')
   // Horizon may briefly lag the ledger that Friendbot just confirmed.
   for (let attempt = 0; attempt < 5; attempt++) {
     if (attempt) await new Promise((resolve) => setTimeout(resolve, 500 * attempt))
     const funded = await account(address)
     if (funded) return funded.source
   }
+  if (!response) throw new Error('Could not confirm Friendbot funding on Testnet. Retry setup in this tab.')
   throw new Error('Horizon has not found the funded Testnet account yet.')
 }
 

@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url'
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
@@ -81,6 +82,32 @@ for (const bound of [false, true])
         desk = await open(),
         creator = await open(),
         guest = await open()
+      const detached = bound && process.env.SAVED_PAYOUT === '1'
+      const sent = new Map<Page, string>()
+      if (detached)
+        for (const page of [creator, store, desk, guest])
+          page.on('requestfailed', (req) =>
+            console.log(
+              'Testnet connection interrupted',
+              new URL(req.url()).hostname,
+              req.failure()?.errorText,
+            ),
+          )
+      if (detached)
+        for (const page of [creator, store, desk, guest])
+          page.on('response', async (r) => {
+            if (
+              r.url().startsWith('https://soroban-testnet.stellar.org/') &&
+              r.request().method() === 'POST' &&
+              r.request().postDataJSON()?.method === 'sendTransaction'
+            ) {
+              const hash = (await r.json()).result?.hash
+              if (typeof hash === 'string' && /^[0-9a-f]{64}$/.test(hash)) {
+                sent.set(page, hash)
+                console.log('Invocation', hash)
+              }
+            }
+          })
       const start = Date.now()
       async function mark(p: Page, label: string) {
         if (video) {
@@ -182,6 +209,22 @@ for (const bound of [false, true])
         await expect(values(desk)).toHaveText(['7.00', '0.00', '2.00'])
         await mark(desk, 'back')
         console.log('Public Testnet rehearsal', url)
+        if (detached) {
+          await cmd(creator, 'follow').click()
+          await ready(creator, '#oid')
+          const file = creator.waitForEvent('download')
+          await cmd(creator, 'save-file').click()
+          const copy = await file
+          expect(copy.suggestedFilename()).toBe('hemline-' + id + '.html')
+          const path = video ? video + '/receipt.html' : test.info().outputPath('receipt.html')
+          await copy.saveAs(path)
+          await mark(creator, 'saved')
+          await Promise.all([store, desk, creator].map((p) => p.close()))
+          expect([store, desk, creator].every((p) => p.isClosed())).toBe(true)
+          await settleFromFile(guest, path, artist, mark)
+          expect(sent.get(guest)).toBe(await guest.locator('#hash').innerText())
+          return
+        }
         await guest.goto(url)
         await ready(guest, '#oid')
         await expect(cmd(guest, 'desk')).toHaveCount(0)
@@ -201,9 +244,64 @@ for (const bound of [false, true])
         await mark(creator, 'closed')
       } finally {
         for (const [tag, p] of Object.entries({ store, desk, creator, guest })) {
-          await p.close()
+          if (!p.isClosed()) await p.close()
           if (video) console.log(tag, await p.video()?.path())
         }
       }
     },
   )
+
+async function settleFromFile(
+  p: Page,
+  file: string,
+  artist: string,
+  mark: (p: Page, label: string) => Promise<void>,
+) {
+  const requests = new Set<string>(),
+    blocked: string[] = []
+  const origins = [
+    'https://soroban-testnet.stellar.org',
+    'https://horizon-testnet.stellar.org',
+    'https://friendbot.stellar.org',
+  ]
+  await p.route(/^https?:/, async (route) => {
+    const host = new URL(route.request().url()).origin
+    if (!origins.includes(host)) {
+      blocked.push(host)
+      await route.abort()
+      return
+    }
+    requests.add(host)
+    await route.continue()
+  })
+  const local = pathToFileURL(file).href
+  await p.setViewportSize({ width: 760, height: 898 })
+  await p.goto(local)
+  expect(p.url()).toBe(local)
+  await expect(p.locator('#address')).toHaveText(artist)
+  await mark(p, 'opened')
+  await expect
+    .poll(
+      async () => {
+        await p.locator('#read').click()
+        await expect(p.locator('#read')).toBeEnabled({ timeout: 45000 })
+        console.log(await p.locator('#state').innerText(), await p.locator('#status').innerText())
+        return p.locator('#send').isVisible()
+      },
+      { timeout: 95000, intervals: [3200, 5000] },
+    )
+    .toBe(true)
+  await expect(p.locator('#total')).toHaveText('2.00')
+  await mark(p, 'mature')
+  await p.locator('#send').click()
+  await expect(p.locator('#read')).toBeEnabled({ timeout: 105000 })
+  console.log('Stellar only', Array.from(requests), blocked, await p.locator('#status').innerText())
+  await expect(p.locator('#hash')).toHaveText(/^[0-9a-f]{64}$/)
+  await expect(p.locator('#paid')).toHaveText('2.00')
+  await expect(p.locator('#store')).toHaveText('7.00')
+  await expect(p.locator('#held')).toHaveText('0.00')
+  await expect(p.locator('#send')).toBeHidden()
+  expect(blocked).toEqual([])
+  expect([...requests].sort()).toEqual(origins.sort())
+  await mark(p, 'recovered')
+}
